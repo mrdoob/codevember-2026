@@ -380,12 +380,9 @@ export function createViewer(camera, canvas, { ball, reducedMotion = false, star
     }
     raised = Math.abs(need - raised) < 1e-3 ? need : raised + (need - raised) * k;
     armTo(Math.max(level - raised, -1.3), back);
-    // (Drawn in quickly, in half a second or so, and let out slowly; never
-    // into the ball, and kept out of the rock meanwhile by collide(). Drawn in at
-    // once, as at first, it jumped as much as 3 m from one frame to the next as the
-    // view was turned past the walls.)
+    // (Drawn in at once, and let out slowly; never into the ball.)
     const free = Math.max(raised === need ? best : clear(focus, back, distance), .9);
-    arm += (free - arm) * (1 - Math.exp(-dt * (free < arm ? 6 : 1.5)));
+    arm = free < arm ? free : arm + (free - arm) * (1 - Math.exp(-dt * 1.5));
     want.copy(back).multiplyScalar(arm).add(focus);
     if (blend < 1) position.lerp(want, 1 - Math.exp(-dt * (3 + 9 * blend))); else position.copy(want);
     collide(position);
