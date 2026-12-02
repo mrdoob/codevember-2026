@@ -1,4 +1,4 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, DoubleSide, Frustum, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, MathUtils, Matrix4, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Quaternion, RenderTarget, RendererUtils, SphereGeometry, StorageBufferAttribute, Vector2, Vector3, Vector4 } from 'three/webgpu';
+import { BackSide, BufferAttribute, BufferGeometry, Color, SpotLight, DynamicDrawUsage, DoubleSide, Frustum, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, MathUtils, Matrix4, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Quaternion, RenderTarget, RendererUtils, SphereGeometry, StorageBufferAttribute, Vector2, Vector3, Vector4 } from 'three/webgpu';
 import { Fn, If, Loop, abs, attribute, cameraPosition, cubeTexture, dot, exp, float, floor as whole, fwidth, instanceIndex, int, ivec2, log2, mix, mrt, mx_noise_float, output, positionGeometry, positionLocal, positionWorld, reflect, round, smoothstep, step as edge, sqrt, storage, texture, textureLoad, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { LENGTH, apart, floorHeight, slot } from './canyon.js';
 import { ROCK, moving, where } from './materials.js';
@@ -26,12 +26,13 @@ import { PATH, locate } from './viewer.js';
 //   The sand and the rock by it are shaded by it (`shade`, how much of the
 //   hemisphere over each point it takes up), it casts the sun's shadow where it
 //   crosses a beam (`sunlight`), it leaves a groove behind it in the sand
-//   (`track`), and raises a little dust. And in a beam it throws the sun about
-//   (`glow`): a mirror ball spreads the parallel light it is lit by evenly over
-//   every way, E·ρ·r²/4 a steradian, so the rock a metre off has 3% of full sun
-//   from it, two or three times the light of the shade round it. (The near light
-//   could not give it: what the picture has of the ball is what it sends towards
-//   the camera.)
+//   (`track`), and raises a little dust. And in a beam it throws the sun about,
+//   faked by a wide spotlight with a soft edge at its middle, pointing up: a mirror
+//   ball spreads the parallel light it is lit by over every way, E·ρ·r²/4 a
+//   steradian, so the rock a metre off has 3% of full sun from it, two or three
+//   times the light of the shade round it; the light is as strong as that, but
+//   thrown up the walls and not on the sand. (The near light could not give it:
+//   what the picture has of the ball is what it sends towards the camera.)
 //   The groove is kept on a grid laid along the walk's line and across it, as the
 //   sand's own `track` attribute has each of its points (how far along the line,
 //   how far off it): in each cell, how near the ball's lowest point has passed and
@@ -43,7 +44,7 @@ import { PATH, locate } from './viewer.js';
 //   it keeps, and over how far it feels the sand's slope (m: it rides over the
 //   smaller bumps). TRAIL: the grid's cell (m), how far off the line it goes (m),
 //   how far from the ball a pass is written (m) and how many cells across one is.
-export const BALL = { radius: .43, mirror: .6, sunlit: 32, sunk: .02, speed: 4, map: [256, 384], large: 230, far: 60, behind: -.985, reach: 24, stones: 7, groove: { half: .145, deep: .028, fade: [9, 24] }, puffs: 64, life: 1.9,
+export const BALL = { radius: .43, mirror: .6, sunlit: 32, spot: { angle: 1.4, penumbra: 1, every: 4 }, sunk: .02, speed: 4, map: [256, 384], large: 230, far: 60, behind: -.985, reach: 24, stones: 7, groove: { half: .145, deep: .028, fade: [9, 24] }, puffs: 64, life: 1.9,
   roll: { pace: 2.4, run: 5, grip: 2, drag: 1, sand: .6, bounce: .3, feel: .4 },
   trail: { cell: .035, off: 4.6, reach: .3, window: 64 } };
 const centreR = uniform(new Vector4(0, -100, 0, BALL.radius)), on = uniform(1), toSun = uniform(new Vector3(0, 1, 0)), step = uniform(new Vector3()), time = uniform(0);
@@ -58,7 +59,7 @@ for (let i = 0; i < trail.array.length; i += 2) { trail.array[i] = 10; trail.arr
 const trailRead = storage(trail, 'vec2', COLUMNS * ROWS).toReadOnly(), odometer = uniform(0);
 // The sun (its irradiance), and how much of the ball is in it (0 to 1), from a
 // compute pass a frame (createBall).
-const sunColour = uniform(new Color()), sunlit = new StorageBufferAttribute(new Float32Array(1), 1), sunlitRead = storage(sunlit, 'float', 1).toReadOnly();
+const sunColour = uniform(new Color()), sunlit = new StorageBufferAttribute(new Float32Array(1), 1);
 
 // How much of its light a point keeps beside the ball.
 export const shade = (p, n) => {
@@ -68,11 +69,6 @@ export const shade = (p, n) => {
 // How near the ball a point is, for the near light to leave what `shade` has
 // shaded alone (0 to 1).
 export const beside = p => smoothstep(BALL.radius * 1.5, BALL.radius * 3, p.sub(centreR.xyz).length()).oneMinus().mul(on);
-// The sunlight it throws on a point (irradiance, as a material's light map).
-export const glow = (p, n) => {
-  const d = centreR.xyz.sub(p), l = d.length(), far = l.max(centreR.w.mul(1.25));
-  return sunColour.mul(sunlitRead.element(0).mul(BALL.mirror * BALL.radius ** 2 / 4).mul(dot(n, d).div(l.max(1e-3)).max(0)).div(far.mul(far)).mul(on));
-};
 // How much of the sun's.
 export const sunlight = p => {
   const d = centreR.xyz.sub(p), b = dot(d, toSun), off = dot(d, d).sub(b.mul(b)).max(0).sqrt(), soft = b.max(0).mul(.0047).add(.004);
@@ -261,6 +257,16 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
     sunlitWrite.element(0).assign(sum.div(BALL.sunlit));
   })().compute(1);
 
+  // The sun it throws about: a spotlight at its middle, pointing up, as strong as
+  // the share of it in the sun makes it (read back from the GPU every BALL.spot.every
+  // frames, and eased to, a frame or so behind).
+  const spot = new SpotLight(0xffffff, 0, 0, BALL.spot.angle, BALL.spot.penumbra, 2);
+  spot.name = 'Ball light';
+  // (Not in what it reflects: there, in the pass of bent vertices, it lit the
+  // reflected walls white, far brighter than the walls themselves.)
+  scene.add(spot, spot.target);
+  let share = 0, reading = false, frames = 0;
+
   const position = new Vector3(), velocity = new Vector3(), last = new Vector3(), offset = new Vector3(), want = new Vector3(), was = new Vector3();
   const axis = new Vector3(), turn = new Quaternion(), frustum = new Frustum(), matrix = new Matrix4(), axes = [new Vector3(), new Vector3(), new Vector3()];
   const here = {}, there = {}, gap = {}, sand = {}, at = {}, rnd = randomSeed(1);
@@ -361,7 +367,13 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
       sunColour.value.copy(sun.color).multiplyScalar(sun.intensity);
       shadowMatrix.value.copy(sun.shadow.matrix);
       mapSize.value.copy(sun.shadow.mapSize);
-      if (settings.sphere) renderer.compute(measureSunlit);
+      if (settings.sphere) {
+        renderer.compute(measureSunlit);
+        if (!reading && frames++ % BALL.spot.every === 0) { reading = true; renderer.getArrayBufferAsync(sunlit).then(data => { share = new Float32Array(data)[0]; reading = false; }); }
+      }
+      const strong = settings.sphere ? sun.intensity * BALL.mirror * BALL.radius ** 2 / 4 * share : 0;
+      spot.intensity += (strong - spot.intensity) * .25;
+      spot.color.copy(sun.color);
       // (How far it went since the last frame, for the antialiasing: none, if it
       // was put somewhere else.)
       const dx = position.x - last.x, dz = position.z - last.z, jump = Math.hypot(dx, dz), moved = jump < 2 ? jump : 0;
@@ -369,6 +381,8 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
       if (moved > 1e-6) { axis.set(dz / moved, 0, -dx / moved); mesh.quaternion.premultiply(turn.setFromAxisAngle(axis, moved / BALL.radius)); }
       mesh.position.copy(position);
       mesh.updateMatrixWorld();
+      spot.position.copy(position); spot.target.position.copy(position).y += 4;
+      spot.updateMatrixWorld(); spot.target.updateMatrixWorld();
       centreR.value.set(position.x, position.y, position.z, BALL.radius);
       if (moved > 1e-4 && settings.sphere) {
         PATH.project(last.x, last.z, there); PATH.project(position.x, position.z, here);

@@ -3,7 +3,7 @@ import { Fn, positionWorld } from 'three/tsl';
 import { createDisplayOutput, createDisplayRenderer } from './display-output.js';
 import { buildBakeProxy, buildCanyon, buildStones, extent, refineFloor, wornSlot } from './canyon-geometry.js';
 import { ROCK, createSandstone, createSand, createStone, look } from './materials.js';
-import { addTrack, createBall, glow, shade, sunlight, track } from './ball.js';
+import { addTrack, createBall, shade, sunlight, track } from './ball.js';
 import { createBake } from './bake.js';
 import { createSight } from './sight.js';
 import { createSky } from './sky.js';
@@ -110,7 +110,7 @@ export async function startExperiment() {
   const proxy = buildBakeProxy({ eroded });
   const bake = createBake(renderer, { proxy, edges: canyon.edges, sky, rock: ROCK.mean, sand: ROCK.sand });
   const lightUp = material => {
-    const { normal, relief } = material.userData, light = bake.turned(normal, look.turn).mul(shade(positionWorld, normal)).add(glow(positionWorld, normal));
+    const { normal, relief } = material.userData, light = bake.turned(normal, look.turn).mul(shade(positionWorld, normal));
     material.lightMapNode = relief ? light.mul(relief) : light;
     material.receivedShadowNode = Fn(([shadow]) => shadow.mul(sunlight(positionWorld)));
     material.shadowSide = DoubleSide;
