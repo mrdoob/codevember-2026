@@ -214,11 +214,11 @@ const ORIGIN = (() => {
 // keeps WALK.clear of the walls; nearer the line where it does not, eased in and
 // out over metres. (Back along the line itself, it looked into the outer wall of
 // every bend.)
-const WALK = { behind: 3.9, chord: 6, height: .9, clear: .45 };
+const WALK = { behind: 4, chord: 6, height: .9, clear: .45 };
 // Following the ball, when the visitor has it: how far behind it the camera keeps
 // (m), nearest and farthest; how high over its middle it looks (m); how far it
 // keeps from the walls (m); and how far up past it it looks at first.
-const FOLLOW = { distance: 3.9, near: 1.5, far: 9, lift: .5, clear: .3, pitch: .16 };
+const FOLLOW = { distance: 4, near: 1.5, far: 9, lift: .5, clear: .3, pitch: .16 };
 const _ball = new Vector3(), _back = new Vector3(), _on = new Vector3();
 // The ball's place at s and the camera's on the chord and on the line, raised.
 function behind(s, ball, chord, on) {
