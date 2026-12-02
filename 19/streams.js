@@ -1,5 +1,5 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Matrix4, Mesh, MeshBasicNodeMaterial, Sphere, Vector3 } from 'three/webgpu';
-import { attribute, cameraPosition, exp, float, mix, mx_noise_float, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraPosition, exp, float, mix, mrt, mx_noise_float, output, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { BEAMS, LENGTH, apart, centre, depth, floorHeight, sunDirection, walkingCentre, wrap } from './canyon.js';
 import { locate } from './viewer.js';
 import { ROCK } from './materials.js';
@@ -136,6 +136,10 @@ export function createStreams(sun, settings, slot) {
     return sunlight.mul(lit).mul(phase).add(skylight).mul(vec3(...SAND.toArray())).mul(cover);
   })();
   material.opacityNode = float(1);
+  // (Adding nothing to how far the rock behind has moved: added to the frame's
+  // every target, as it was at first, its own fall went into the rock's motion,
+  // and the antialiasing, following that, made the rock behind it jitter.)
+  material.mrtNode = mrt({ output, velocity: vec2(0) });
 
   const mesh = new Mesh(geometry, material);
   mesh.name = 'Sand streams';
