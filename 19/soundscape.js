@@ -108,7 +108,7 @@ export function createSoundscape() {
     // (And half a second of noise for the knocks to draw on.)
     const burst = context.createBuffer(1, context.sampleRate / 2, context.sampleRate), white = burst.getChannelData(0);
     for (let i = 0; i < white.length; i++) white[i] = Math.random() * 2 - 1;
-    rolling = { where, rumble, rumbleBand, hiss, hissBand, burst };
+    rolling = { where, rumble, rumbleBand, hiss, hissBand, wobble, depth, burst };
   }
   // A knock against a wall, `speed` m/s into it: steel on sandstone. A clack, a few
   // milliseconds of noise round 3 kHz; a short thump under it; the ball's own ring,
@@ -176,12 +176,19 @@ export function createSoundscape() {
         // (Little at a crawl, and none at rest; the level follows in a few
         // hundredths of a second. In proportion to the speed, and eased over a
         // quarter of a second, it went on after the ball had all but stopped.)
+        // Faster than it goes pushed, run (Shift: 4.7 m/s against 2.1), louder still,
+        // brighter, and the grains coming quicker: the flutter twice as fast, as
+        // deep as it was. (By the speed up to 1.6 m/s alone, as at first, it
+        // sounded the same pushed and run.)
         const p = ball.position, metres = ball.enabled ? Math.hypot(ball.velocity.x, ball.velocity.z) : 0, f = Math.min(1, Math.max(0, (metres - .15) / 1.45)), loud = f * f * (3 - 2 * f);
+        const r = Math.min(1, Math.max(0, (metres - 2.3) / 2.2)), run = r * r * (3 - 2 * r), quick = 12 + 16 * run;
         place(rolling.where, p.x, p.y - .3, p.z, at);
-        rolling.rumble.gain.setTargetAtTime(.025 * loud, at, .02);
-        rolling.rumbleBand.frequency.setTargetAtTime(120 + 180 * loud, at, .05);
-        rolling.hiss.gain.setTargetAtTime(.08 * loud, at, .02);
-        rolling.hissBand.frequency.setTargetAtTime(4200 + 1200 * loud, at, .05);
+        rolling.rumble.gain.setTargetAtTime(.025 * loud * (1 + 2 * run), at, .02);
+        rolling.rumbleBand.frequency.setTargetAtTime(120 + 180 * loud + 180 * run, at, .05);
+        rolling.hiss.gain.setTargetAtTime(.08 * loud * (1 + run), at, .02);
+        rolling.hissBand.frequency.setTargetAtTime(4200 + 1200 * loud + 1800 * run, at, .05);
+        rolling.wobble.frequency.setTargetAtTime(quick, at, .05);
+        rolling.depth.gain.setTargetAtTime(18 * Math.sqrt(12 / quick), at, .05);
         if (ball.knock.count !== knocks) { knocks = ball.knock.count; if (ball.enabled) knockAt(ball.knock.speed, at); }
       }
       // The sand in each beam, pouring in swells.
