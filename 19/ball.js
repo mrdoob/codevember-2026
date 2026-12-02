@@ -1,5 +1,5 @@
 import { BackSide, BufferAttribute, BufferGeometry, Color, SpotLight, DynamicDrawUsage, DoubleSide, Frustum, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, MathUtils, Matrix4, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, Quaternion, RenderTarget, RendererUtils, SphereGeometry, StorageBufferAttribute, Vector2, Vector3, Vector4 } from 'three/webgpu';
-import { Fn, If, Loop, abs, attribute, cameraPosition, cubeTexture, dot, exp, float, floor as whole, fwidth, instanceIndex, int, ivec2, log2, mix, mrt, mx_noise_float, output, positionGeometry, positionLocal, positionWorld, reflect, round, smoothstep, step as edge, sqrt, storage, texture, textureLoad, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, abs, attribute, cameraPosition, hash, modelWorldMatrix, cubeTexture, dot, exp, float, floor as whole, fwidth, instanceIndex, int, ivec2, log2, mix, mrt, mx_noise_float, output, positionGeometry, positionLocal, positionWorld, reflect, round, smoothstep, step as edge, sqrt, storage, texture, textureLoad, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { LENGTH, apart, floorHeight, slot } from './canyon.js';
 import { ROCK, moving, where } from './materials.js';
 import { randomSeed } from './noise.js';
@@ -21,8 +21,13 @@ import { PATH, locate } from './viewer.js';
 //   in all. In the picture's alpha is how far off what it shows is, and by that a
 //   reflection finds where it meets it, in a few steps: near as the sand and the
 //   walls are, looked up by its direction alone it swam.
-//   Its polish is dulled in places, smudged and dusted with sand, most along the
-//   ring it rolls on: a perfect mirror that rolls looks like one that slides.
+//   It is scratched (SCRATCHES), with short straight scratches of three sizes, so
+//   that it is seen to turn as it rolls (a perfect mirror that rolls looks like one
+//   that slides): along each the reflection is blurred and a little lighter, as a
+//   groove scatters what it reflects across itself; and in a beam the sun catches
+//   them, each where it would send the sun the camera's way, as a fine groove
+//   sends what falls on it round a cone about itself. (Smudged and dusted with
+//   sand, as at first, it looked dirty.)
 //   The sand and the rock by it are shaded by it (`shade`, how much of the
 //   hemisphere over each point it takes up), it casts the sun's shadow where it
 //   crosses a beam (`sunlight`), it leaves a groove behind it in the sand
@@ -48,6 +53,9 @@ export const BALL = { radius: .43, mirror: .6, sunlit: 32, spot: { angle: 1.4, p
   roll: { pace: 2.4, run: 5, grip: 2, drag: 1, sand: .6, bounce: .3, feel: .4 },
   trail: { cell: .035, off: 4.6, reach: .3, window: 64 } };
 const centreR = uniform(new Vector4(0, -100, 0, BALL.radius)), on = uniform(1), toSun = uniform(new Vector3(0, 1, 0)), step = uniform(new Vector3()), time = uniform(0);
+// The scratches, in three sizes: cells to its radius, the share of them that have
+// one, how long one is at most (of a cell) and how wide (m).
+const SCRATCHES = [{ cells: 26, share: .5, long: .9, wide: .0016, seed: 1 }, { cells: 11, share: .45, long: .9, wide: .0024, seed: 2 }, { cells: 4.5, share: .4, long: .8, wide: .0032, seed: 3 }];
 const ROLL = BALL.roll, TRAIL = BALL.trail, COLUMNS = Math.ceil(PATH.total / TRAIL.cell), ROWS = Math.ceil(2 * TRAIL.off / TRAIL.cell);
 const ALONG = PATH.total / COLUMNS, ACROSS = 2 * TRAIL.off / ROWS;
 // The heights over the sand at which the ball stands clear of the walls, and how
@@ -165,12 +173,26 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
 
   const material = new MeshBasicNodeMaterial({ fog: false });
   material.name = 'Ball';
+  // A size of scratch: in each cell of a grid round it, `cells` to its radius, one
+  // or none (a `share` of them have one), straight, of up to `long` of the cell,
+  // `wide` metres across; how much of the point it covers, and the way it runs
+  // (on the ball, and in the world). Seen along its normal from the point, so that
+  // each lies on its surface wherever in the cell it is.
+  const scratched = (q, normal, { cells, share, long, wide, seed }) => {
+    const x = q.mul(cells).add(seed * 17.31), cell = whole(x), f = x.sub(cell).sub(.5), base = cell.x.mul(157).add(cell.y.mul(311)).add(cell.z.mul(613)).add(10007 + seed * 7919);
+    const h = i => hash(base.add(i * 131));
+    const way = vec3(h(1), h(2), h(3)).mul(2).sub(1).normalize(), from = vec3(h(4), h(5), h(6)).sub(.5).mul(.3), half = h(7).mul(long * .5).add(long * .25);
+    const along = dot(f.sub(from), way), gap = f.sub(from.add(way.mul(along.clamp(half.negate(), half)))), across = gap.sub(normal.mul(dot(gap, normal))).length().div(cells).mul(BALL.radius);
+    // (No thinner than a pixel, and fainter by as much: further off, a haze.)
+    const pixel = fwidth(positionWorld).length().mul(.7), width = pixel.max(wide);
+    const amount = smoothstep(width, 0, across).mul(float(wide).div(width)).mul(smoothstep(half, half.mul(.55), abs(along))).mul(edge(h(0), float(share))).mul(h(8).mul(.7).add(.3));
+    return { amount, way: modelWorldMatrix.mul(vec4(way.sub(normal.mul(dot(way, normal))).normalize(), 0)).xyz.normalize() };
+  };
   const lit = Fn(() => {
-    const p = positionWorld, n0 = p.sub(centreR.xyz).normalize(), q = positionGeometry.div(BALL.radius);
-    // Its finish, fixed to it.
-    const smudges = smoothstep(.05, .55, mx_noise_float(q.mul(1.9)).add(mx_noise_float(q.mul(5.3).add(7)).mul(.45))), ring = smoothstep(.36, .05, abs(q.x.add(mx_noise_float(q.mul(3.1)).mul(.12))));
-    const speck = mx_noise_float(q.mul(26).add(3)), dust = smoothstep(.2, .85, mx_noise_float(q.mul(4.1).add(13)).mul(.8).add(speck.mul(.35)).add(ring.mul(.5))).mul(.42);
+    const p = positionWorld, n0 = p.sub(centreR.xyz).normalize(), q = positionGeometry.div(BALL.radius), qn = q.normalize();
+    // Its finish, fixed to it: a little uneven, and scratched.
     const dents = vec3(mx_noise_float(q.mul(6)), mx_noise_float(q.mul(6).add(19)), mx_noise_float(q.mul(6).add(41))).mul(.012);
+    const scratches = SCRATCHES.map(size => scratched(q, qn, size));
     const n = n0.add(dents).normalize(), view = p.sub(cameraPosition).normalize(), r = reflect(view, n).toVar();
     // Where the reflection meets what it shows: from the sand, level, or a couple of
     // metres off, then on or back along it by how far short or past that is of what
@@ -179,13 +201,16 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
     for (let k = 0; k < 4; k++) { const to = off.add(r.mul(along)).toVar(); along.assign(along.add(read(to, float(0)).a.sub(to.length()).mul(.85)).clamp(.01, BALL.far)); }
     const direction = off.add(r.mul(along)).toVar();
     const lod = log2(fwidth(n0).length().mul(pixels).mul(.25).max(1));
-    const mirror = mix(read(direction, lod).rgb, read(direction, lod.add(2.6)).rgb, smudges.mul(.65).add(.04));
+    const marked = scratches.reduce((most, s) => most.max(s.amount), float(0)).toVar();
+    const mirror = mix(read(direction, lod).rgb, read(direction, lod.add(2.6)).rgb.mul(2.2), marked);
     const grazing = dot(view, n).negate().clamp(0, 1).oneMinus().pow(5), steel = mix(vec3(.6, .59, .57), vec3(.95), grazing);
-    // The sun on it, where it crosses a beam.
-    const sc = shadowMatrix.mul(vec4(centreR.xyz.add(n.mul(centreR.w.add(.03))), 1)).xyz, inBeam = texture(sun.shadow.map.depthTexture, vec2(sc.x, sc.y.oneMinus())).compare(sc.z).mul(edge(0, dot(n, toSun)));
-    const glint = smoothstep(.9975, .9995, dot(r, toSun)).mul(smudges.mul(.8).oneMinus()).mul(inBeam).mul(25);
-    const sand = vec3(...ROCK.sand), dusted = sand.mul(read(n, log2(pixels).sub(3.2)).rgb).add(sand.mul(sunColour).mul(dot(n, toSun).max(0)).mul(inBeam).div(Math.PI));
-    return mix(mirror.add(sunColour.mul(glint)).mul(steel), dusted, dust);
+    // The sun on it, where it crosses a beam: in the mirror, and along the
+    // scratches where the cone each sends it round lies the camera's way (the
+    // reflected view at the same angle to the scratch as the sun).
+    const sc = shadowMatrix.mul(vec4(centreR.xyz.add(n.mul(centreR.w.add(.03))), 1)).xyz, inBeam = texture(sun.shadow.map.depthTexture, vec2(sc.x, sc.y.oneMinus())).compare(sc.z).mul(edge(0, dot(n, toSun))).toVar();
+    const glint = smoothstep(.9975, .9995, dot(r, toSun)).mul(inBeam).mul(25);
+    const caught = scratches.reduce((sum, s) => sum.add(s.amount.mul(smoothstep(.06, 0, abs(dot(r, s.way).sub(dot(toSun, s.way)))))), float(0)).mul(inBeam).mul(4);
+    return mirror.add(sunColour.mul(glint.add(caught))).mul(steel);
   })();
   material.colorNode = lit;
   // (In its alpha, that it is no matt rock: the near light leaves it be.)
