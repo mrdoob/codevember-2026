@@ -12,18 +12,6 @@
   font-synthesis: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --background: #141414;
-    --foreground: #efefec;
-    --muted: #888;
-    --placeholder: #181818;
-    --label-background: #fff;
-    --label-text: #141414;
-  }
-}
-
 * {
   box-sizing: border-box;
 }
