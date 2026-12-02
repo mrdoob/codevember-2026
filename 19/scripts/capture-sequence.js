@@ -10,7 +10,7 @@ export const FOV = 60;
 // The whole walk, once round, as one seamless loop: FRAMES frames, the walk's clock
 // stretched by a few millionths to end on a whole frame. Before the first, PREROLL
 // frames (a whole loop and a few seconds) are only worked out, not drawn, so that
-// all that eases or is left behind (the camera's arm, the groove, the dust) is at
+// all that eases or is left behind (the ball's groove, the dust) is at
 // the start as it will be at the end; the last WARM of them are drawn, for what
 // the frames carry over from one to the next (the antialiasing, the near light,
 // the exposure).
@@ -20,18 +20,16 @@ export const FRAMES = Math.round(TOUR_PERIOD * FPS);
 export const SPEED = TOUR_PERIOD * FPS / FRAMES;
 export const PREROLL = FRAMES + 150, WARM = 45, BLEND = 30;
 
-// The camera behind the ball, turned slowly as someone might turn it as the walk
-// goes on (viewer.js, turn), from the walk's own view: aside by up to ORBIT.aside
-// (rad) either way, ORBIT.asides times a loop (a sine), and up by ORBIT.up and down
-// by ORBIT.down, ORBIT.ups times a loop (a cosine, so the two seldom come round
-// together), so that now the walls high over it show and now it is seen a little
-// from above. (Round it twice a loop, as at first, the camera spent half the walk
-// looking sideways into the walls.)
-export const ORBIT = { aside: .45, asides: 2, up: .3, down: .45, ups: 3 };
-const swing = (ORBIT.up + ORBIT.down) / 2, middle = (ORBIT.up - ORBIT.down) / 2;
-export const spinAt = frame => ORBIT.aside * Math.sin(2 * Math.PI * ORBIT.asides * frame / FRAMES);
-// (Phased to start near the walk's own view.)
-export const tiltAt = frame => middle + swing * Math.cos(2 * Math.PI * ORBIT.ups * frame / FRAMES + Math.acos(-middle / swing));
+// The camera the walk's own, behind the ball as the page has it when left to
+// itself, but lowered now and then, SWING.dips times a loop, by up to SWING.down
+// (m), easing down and back up and resting at its own height between; turned up
+// about the ball as it goes down, so that the ball keeps its place in the picture
+// and the walls rise over it, and SWING.tilt (rad) more at the lowest, for more of
+// them. (Only tilted up, as at first, it lost the ball out of the bottom of the
+// picture before it showed much more of the walls.) Its place is otherwise the
+// walk's, so the loop closes on it as on the walk.
+export const SWING = { down: .5, tilt: .08, dips: 3 };
+export const dipAt = frame => ((1 - Math.cos(2 * Math.PI * SWING.dips * frame / FRAMES)) / 2) ** 2;
 
 // The walk's time and the scene's at a frame (any integer: negative ones are the
 // preroll's).

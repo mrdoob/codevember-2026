@@ -1,4 +1,4 @@
-import { FPS, SIZE, RENDER_SIZE, FOV, FRAMES, PREROLL, WARM, BLEND, ORBIT, spinAt, tiltAt, walkTimeAt, sceneTimeAt } from './capture-sequence.js';
+import { FPS, SIZE, RENDER_SIZE, FOV, FRAMES, PREROLL, WARM, BLEND, SWING, dipAt, walkTimeAt, sceneTimeAt } from './capture-sequence.js';
 import { BALL } from '../ball.js';
 import { Quaternion, Vector2, Vector3 } from 'three/webgpu';
 
@@ -6,10 +6,11 @@ const nextFrame = () => new Promise(requestAnimationFrame);
 const LABEL = 'rgba(240, 220, 203, .72)'; // style.css --label
 
 // Records the whole walk as one seamless loop (capture-sequence.js) once the light
-// has been traced and refined: the walk at its pace, the camera behind the ball,
-// turned slowly aside and up and down as someone would turn it (viewer.js, turn),
-// every frame rendered supersampled and copied down to 1024² with the page's
-// labels; encoder backpressure keeps every frame however long a render takes.
+// has been traced and refined: the walk at its pace, with its own camera behind
+// the ball (viewer.js, walkView), now and then lowered to look up the walls
+// (capture-sequence.js, SWING), every frame rendered supersampled and copied down to 1024² with the
+// page's labels; encoder backpressure keeps every frame however long a render
+// takes.
 //   For the loop to close: a loop is worked out first, unrecorded (PREROLL), so that
 // what eases or is left behind is at the start as it will be at the end; the ball
 // is given a slight turn of its own a frame (a ball rolled once round a loop does
@@ -39,20 +40,22 @@ export function createCaptureSession({ renderSize = RENDER_SIZE, overlays = true
   for (const type of ['keydown', 'keyup', 'pointerdown', 'pointermove', 'pointerup', 'wheel']) window.addEventListener(type, event => {
     event.preventDefault(); event.stopImmediatePropagation();
   }, { capture: true, passive: false, signal: input.signal });
+  // (The walk's own camera: not the visitor's, if they had taken over.)
+  viewer.reset();
   app.manual = true; settings.paused = true; settings.sphere = true;
   renderer.setPixelRatio(renderSize / SIZE); renderer.setSize(SIZE, SIZE, false);
   document.body.classList.add('ui-hidden'); source.style.pointerEvents = 'none';
 
-  // The frame `f`: the walk and the scene's clock there, the camera turned from the
-  // walk's own view by as much as the sequence has it there (by what it has not
-  // been turned yet), and the square lens.
-  const turned = { aside: 0, up: 0 };
+  // The frame `f`: the walk and the scene's clock there, the walk's camera lowered
+  // as the sequence has it there and turned up about the ball (keeping it where it
+  // was in the picture, and a little more), and the square lens.
+  const elevation = () => Math.atan2(ball.position.y - camera.position.y, Math.hypot(ball.position.x - camera.position.x, ball.position.z - camera.position.z));
   function place(f) {
     viewer.tourTime = walkTimeAt(f); app.time = sceneTimeAt(f);
-    const aside = spinAt(f), up = tiltAt(f);
-    viewer.turn(aside - turned.aside, up - turned.up);
-    turned.aside = aside; turned.up = up;
     viewer.update(1 / FPS, false);
+    const dip = dipAt(f), before = elevation();
+    camera.position.y -= SWING.down * dip;
+    camera.rotateX(elevation() - before + SWING.tilt * dip);
     camera.aspect = 1; camera.fov = FOV; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
   function snapshot() {
@@ -89,6 +92,8 @@ export function createCaptureSession({ renderSize = RENDER_SIZE, overlays = true
   const head = [], path = new Float32Array(frames * 13), places = new Float32Array(frames * 3);
   let nextIndex = 0, restored = false, spun = null;
   return { app, canvas, renderSize, overlays, frames, blend, preroll, path, get spun() { return spun; },
+    // The scene and the camera at frame `f`, not drawn, for measuring.
+    pose(f) { place(f); ball.update(app.time); },
     // A frame for review, at any frame of the loop (after `prepare`).
     async still(f) {
       place(f); await nextFrame(); app.render(1 / FPS); snapshot(); label();
@@ -170,7 +175,7 @@ export async function captureVideo({ receiver = 'http://127.0.0.1:8039', sound =
     const spun = await session.prepare(done => { state.prerolled = done; });
     const { post: grade } = session.app;
     await post('/start', JSON.stringify({ fps: FPS, totalFrames, width: SIZE, height: SIZE, renderSize: session.renderSize, duration: totalFrames / FPS, fov: FOV,
-      loopBlendFrames: session.blend, prerollFrames: session.preroll, orbit: ORBIT, ballSpin: { perFrame: spun.turn, left: spun.left },
+      loopBlendFrames: session.blend, prerollFrames: session.preroll, swing: SWING, ballSpin: { perFrame: spun.turn, left: spun.left },
       overlays: session.overlays, audio: sound ? 'soundtrack posted after the frames' : 'none', display: 'SDR video',
       grading: Object.fromEntries(Object.entries(grade.grading).map(([k, v]) => [k, v.value])),
       method: 'Light traced and refined before recording; one loop worked out before the first frame; supersampled render; the last frames cross-faded into the first; ordered lossless PNG frames with encoder backpressure' }));
