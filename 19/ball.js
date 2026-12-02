@@ -21,7 +21,7 @@ import { PATH, locate } from './viewer.js';
 //   in all. In the picture's alpha is how far off what it shows is, and by that a
 //   reflection finds where it meets it, in a few steps: near as the sand and the
 //   walls are, looked up by its direction alone it swam.
-//   It is scratched (SCRATCHES), with short straight scratches of three sizes, so
+//   It is scratched (SCRATCHES), with straight scratches of two sizes, so
 //   that it is seen to turn as it rolls (a perfect mirror that rolls looks like one
 //   that slides): along each the reflection is blurred and a little lighter, as a
 //   groove scatters what it reflects across itself; and in a beam the sun catches
@@ -54,9 +54,9 @@ export const BALL = { radius: .43, mirror: .6, sunlit: 32, spot: { angle: 1.4, p
   roll: { pace: 2.4, run: 5, grip: 2, drag: 1, sand: .6, bounce: .3, feel: .4 },
   trail: { cell: .035, off: 4.6, reach: .3, window: 64 } };
 const centreR = uniform(new Vector4(0, -100, 0, BALL.radius)), on = uniform(1), toSun = uniform(new Vector3(0, 1, 0)), step = uniform(new Vector3()), time = uniform(0);
-// The scratches, in three sizes: cells to its radius, the share of them that have
+// The scratches, in two sizes: cells to its radius, the share of them that have
 // one, how long one is at most (of a cell) and how wide (m).
-const SCRATCHES = [{ cells: 26, share: .5, long: .9, wide: .0016, seed: 1 }, { cells: 11, share: .45, long: .9, wide: .0024, seed: 2 }, { cells: 4.5, share: .4, long: .8, wide: .0032, seed: 3 }];
+const SCRATCHES = [{ cells: 6, share: .3, long: .8, wide: .0018, seed: 1 }, { cells: 3, share: .4, long: .8, wide: .0024, seed: 2 }];
 const ROLL = BALL.roll, TRAIL = BALL.trail, COLUMNS = Math.ceil(PATH.total / TRAIL.cell), ROWS = Math.ceil(2 * TRAIL.off / TRAIL.cell);
 const ALONG = PATH.total / COLUMNS, ACROSS = 2 * TRAIL.off / ROWS;
 // The heights over the sand at which the ball stands clear of the walls, and how
@@ -177,17 +177,20 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
   // A size of scratch: in each cell of a grid round it, `cells` to its radius, one
   // or none (a `share` of them have one), straight, of up to `long` of the cell,
   // `wide` metres across; how much of the point it covers, and the way it runs
-  // (on the ball, and in the world). Seen along its normal from the point, so that
-  // each lies on its surface wherever in the cell it is.
+  // (on the ball, and in the world). Laid in its surface: its way, and how far a
+  // point is from it, taken across the ball as seen along the point's normal, so
+  // that each lies on it wherever in the cell it is. (Left to point any way, as at
+  // first, most pointed into the ball, and showed as stubs.)
   const scratched = (q, normal, { cells, share, long, wide, seed }) => {
     const x = q.mul(cells).add(seed * 17.31), cell = whole(x), f = x.sub(cell).sub(.5), base = cell.x.mul(157).add(cell.y.mul(311)).add(cell.z.mul(613)).add(10007 + seed * 7919);
-    const h = i => hash(base.add(i * 131));
-    const way = vec3(h(1), h(2), h(3)).mul(2).sub(1).normalize(), from = vec3(h(4), h(5), h(6)).sub(.5).mul(.3), half = h(7).mul(long * .5).add(long * .25);
-    const along = dot(f.sub(from), way), gap = f.sub(from.add(way.mul(along.clamp(half.negate(), half)))), across = gap.sub(normal.mul(dot(gap, normal))).length().div(cells).mul(BALL.radius);
+    const h = i => hash(base.add(i * 131)), flat = v => v.sub(normal.mul(dot(v, normal)));
+    // (Kept inside its cell, or it was cut off at the cell's edge.)
+    const way = flat(vec3(h(1), h(2), h(3)).mul(2).sub(1)).normalize().toVar(), from = vec3(h(4), h(5), h(6)).sub(.5).mul(.16), half = h(7).mul(long * .25).add(long * .25);
+    const off = flat(f.sub(from)), along = dot(off, way), across = off.sub(way.mul(along.clamp(half.negate(), half))).length().div(cells).mul(BALL.radius);
     // (No thinner than a pixel, and fainter by as much: further off, a haze.)
     const pixel = fwidth(positionWorld).length().mul(.7), width = pixel.max(wide);
     const amount = smoothstep(width, 0, across).mul(float(wide).div(width)).mul(smoothstep(half, half.mul(.55), abs(along))).mul(edge(h(0), float(share))).mul(h(8).mul(.7).add(.3));
-    return { amount, way: modelWorldMatrix.mul(vec4(way.sub(normal.mul(dot(way, normal))).normalize(), 0)).xyz.normalize() };
+    return { amount, way: modelWorldMatrix.mul(vec4(way, 0)).xyz.normalize() };
   };
   const lit = Fn(() => {
     const p = positionWorld, n0 = p.sub(centreR.xyz).normalize(), q = positionGeometry.div(BALL.radius), qn = q.normalize();
