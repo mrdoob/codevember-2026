@@ -11,9 +11,11 @@ import { Vector3 } from 'three/webgpu';
 // - sand: where the beams come down, a fine trickle of sand falls in them (as
 //   the guides throw it, to show the light), heard from where each lands,
 //   in pours and grains;
-// - the ball (ball.js), heard from where it is: as it rolls, the crunch of the
-//   grains under it giving way, the faster the thicker, over a quiet low rumble;
-//   and a short knock when it strikes a wall.
+// - the ball (ball.js), heard from where it is: as it rolls, the hiss of the
+//   sand under it, as the sand pouring in the beams sounds, louder the faster it
+//   goes and coming and going as the grains do, over a quiet low rumble; and a
+//   short knock when it strikes a wall. (As a crunch, clicks a few dozen a
+//   second, it sounded like gravel: there are a great many grains.)
 // Browsers only start audio after a gesture, so start() is called from the
 // first click or key press.
 const LEVEL = 2.5, REVERB = 1.8;
@@ -53,23 +55,6 @@ export function createSoundscape() {
     const p = context.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse';
     p.refDistance = refDistance; p.rolloffFactor = rolloff; p.maxDistance = 10000; return p;
   };
-  // Grains giving way: clicks a couple of milliseconds long, at random, `rate` a
-  // second at a playback rate of 1; most soft and a few loud, and now and then a
-  // few more in a cluster, as grains give way one after another. (Seven
-  // milliseconds long, as at first, and four times as many, they ran together
-  // into a hiss.)
-  function clicks(seconds, rate) {
-    const sr = context.sampleRate, length = sr * seconds, buffer = context.createBuffer(1, length, sr), data = buffer.getChannelData(0), decay = sr * .0004;
-    const click = (at, strength) => { for (let i = 0; i < decay * 5 && at + i < length; i++) data[at + i] += (Math.random() * 2 - 1) * strength * Math.exp(-i / decay); };
-    for (let k = 0; k < seconds * rate; k++) {
-      let at = Math.floor(Math.random() * length);
-      const strength = .15 + .85 * Math.random() ** 3;
-      click(at, strength);
-      if (Math.random() < .15) for (let m = 2 + Math.floor(Math.random() * 3); m > 0; m--) { at += Math.floor(sr * (.003 + .009 * Math.random())); click(at, strength * (.4 + .5 * Math.random())); }
-    }
-    const source = context.createBufferSource(); source.buffer = buffer; source.loop = true; source.start();
-    return source;
-  }
   const place = (node, x, y, z, at) => { node.positionX.setTargetAtTime(x, at, .1); node.positionY.setTargetAtTime(y, at, .1); node.positionZ.setTargetAtTime(z, at, .1); };
 
   function build(target, beams) {
@@ -105,16 +90,21 @@ export function createSoundscape() {
       const wet = context.createGain(); wet.gain.value = .35; where.connect(wet).connect(send);
       pours.push({ gain, phase: Math.random() * 100 });
     }
-    // The ball: a rumble and a crunch, by its speed; its knocks, as they come.
+    // The ball: a rumble and a hiss, by its speed; its knocks, as they come.
     const where = panner(2, 1), rumbleBand = context.createBiquadFilter(), rumble = context.createGain();
     rumbleBand.type = 'lowpass'; rumbleBand.frequency.value = 120; rumbleBand.Q.value = .7; rumble.gain.value = 0;
     noise(6, true).connect(rumbleBand).connect(rumble).connect(where);
-    const crunchBand = context.createBiquadFilter(), crunch = context.createGain(), grit = clicks(3, 60);
-    crunchBand.type = 'bandpass'; crunchBand.frequency.value = 3000; crunchBand.Q.value = .7; crunch.gain.value = 0;
-    grit.connect(crunchBand).connect(crunch).connect(where);
+    // (Its hiss through two gains: one by its speed, the other fluttering round 1,
+    // by a quarter either way, at a few to a dozen times a second: noise smoothed
+    // that much is a hundredth of what it was, so it is turned up as much.)
+    const hissBand = context.createBiquadFilter(), hiss = context.createGain(), flutter = context.createGain(), wobble = context.createBiquadFilter(), depth = context.createGain();
+    hissBand.type = 'bandpass'; hissBand.frequency.value = 5000; hissBand.Q.value = .7; hiss.gain.value = 0; flutter.gain.value = 1;
+    noise(3).connect(hissBand).connect(hiss).connect(flutter).connect(where);
+    wobble.type = 'lowpass'; wobble.frequency.value = 12; depth.gain.value = 18;
+    noise(5).connect(wobble).connect(depth).connect(flutter.gain);
     const wet = context.createGain(); wet.gain.value = .4;
     where.connect(master); where.connect(wet).connect(send);
-    rolling = { where, rumble, rumbleBand, crunch, grit };
+    rolling = { where, rumble, rumbleBand, hiss, hissBand };
   }
   // A knock against a wall, `speed` m/s into it: a short thud falling in pitch.
   function knockAt(speed, at) {
@@ -163,8 +153,8 @@ export function createSoundscape() {
         place(rolling.where, p.x, p.y - .3, p.z, at);
         rolling.rumble.gain.setTargetAtTime(.025 * speed ** .8, at, .08);
         rolling.rumbleBand.frequency.setTargetAtTime(120 + 120 * speed, at, .1);
-        rolling.crunch.gain.setTargetAtTime(.5 * Math.min(1, speed * 1.4), at, .08);
-        rolling.grit.playbackRate.setTargetAtTime(.5 + .9 * speed, at, .1);
+        rolling.hiss.gain.setTargetAtTime(.08 * Math.min(1, speed * 1.3), at, .08);
+        rolling.hissBand.frequency.setTargetAtTime(4200 + 1200 * Math.min(1, speed), at, .1);
         if (ball.knock.count !== knocks) { knocks = ball.knock.count; if (ball.enabled) knockAt(ball.knock.speed, at); }
       }
       // The sand in each beam, pouring in swells.
