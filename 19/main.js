@@ -194,7 +194,9 @@ export async function startExperiment() {
     if (!settings.paused) simTime += dt;
     viewer.update(dt, !settings.paused && bake.state !== 'baking');
   }
-  function render() {
+  // (`dt`: how long the frame lasts, for the exposure to adapt by; by the clock if
+  // not given.)
+  function render(dt) {
     streams.update(simTime);
     ball.update(simTime);
     if (bake.state === 'baking') {
@@ -207,7 +209,7 @@ export async function startExperiment() {
     }
     sight?.look(viewer.where);
     if (bake.state !== 'baking') ball.reflect(camera);
-    post.render();
+    post.render(dt);
   }
   window.addEventListener('keydown', e => {
     if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return;

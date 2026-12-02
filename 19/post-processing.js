@@ -99,13 +99,13 @@ export function createPostProcessing(renderer, scene, camera, { settings, displa
     },
     // The next frame meters from scratch (after a jump of the camera).
     snapExposure() { snap = 3; },
-    render() {
+    render(dt) {
       headroom.value = displayOutput ? displayOutput.headroom : 1;
       camera.updateMatrixWorld();
       followCamera(camera);
       pipeline.render();
       const now = performance.now();
-      meter.update(renderer, Math.min(.1, (now - last) / 1000), snap > 0);
+      meter.update(renderer, dt ?? Math.min(.1, (now - last) / 1000), snap > 0);
       last = now; snap = Math.max(0, snap - 1);
     }
   };

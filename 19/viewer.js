@@ -294,11 +294,13 @@ export function createViewer(camera, canvas, { ball, reducedMotion = false, star
     if (walking()) orbit(); else takeOver();
     if (mode === 'ball' || orbited) distance = clamp(distance * f, FOLLOW.near, FOLLOW.far); else fov = clamp(fov * f, 20, 90);
   };
-  const look = (dx, dy, scale) => {
+  // The view turned by so much right and up (rad), as a drag turns it.
+  const turn = (right, up) => {
     if (walking()) orbit(); else takeOver();
-    yaw += dx * scale; pitch = mode === 'free' ? clamp(pitch - dy * scale, -1.45, 1.5) : clamp(pitch - dy * scale, -1.2, 1.1);
+    yaw += right; pitch = mode === 'free' ? clamp(pitch + up, -1.45, 1.5) : clamp(pitch + up, -1.2, 1.1);
     turned = clock;
   };
+  const look = (dx, dy, scale) => turn(dx * scale, -dy * scale);
   // A mouse turns the view the way it moves. One finger rolls the ball on (or
   // walks), turning by how far it has gone aside from where it came down; two turn
   // the view about it (as on a map) and pinch.
@@ -396,6 +398,8 @@ export function createViewer(camera, canvas, { ball, reducedMotion = false, star
     get tourTime() { return MathUtils.euclideanModulo(tourTime, TOUR_PERIOD); },
     set tourTime(value) { tourTime = value; },
     get where() { return where; },
+    // The view turned as a drag turns it (the video's camera, scripts/capture-video.js).
+    turn,
     // Back to the walk: from where the ball is, or where it passes nearest (or, on
     // it, back to its view).
     reset() {

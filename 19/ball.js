@@ -351,8 +351,8 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
     }
     trail.needsUpdate = true;
   }
-  return {
-    mesh, position, velocity, target, sunlit, knock,
+  const ball = {
+    mesh, position, velocity, target, sunlit, knock, spin: null,
     get s() { return s; }, get t() { return t; }, get enabled() { return settings.sphere; },
     // To `to` metres along the walk's line (catching up at BALL.speed, waiting if
     // it is ahead).
@@ -414,6 +414,10 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
       const dx = position.x - last.x, dz = position.z - last.z, jump = Math.hypot(dx, dz), moved = jump < 2 ? jump : 0;
       if (jump < 2) step.value.subVectors(position, last); else step.value.set(0, 0, 0);
       if (moved > 1e-6) { axis.set(dz / moved, 0, -dx / moved); mesh.quaternion.premultiply(turn.setFromAxisAngle(axis, moved / BALL.radius)); }
+      // (And a turn of its own a frame, about its own axes, if it is given one: the
+      // video's, so that a loop of rolling brings it back as it was;
+      // scripts/capture-video.js.)
+      if (ball.spin) mesh.quaternion.multiply(ball.spin);
       mesh.position.copy(position);
       mesh.updateMatrixWorld();
       spot.position.copy(position); spot.target.position.copy(position).y += 4;
@@ -460,4 +464,5 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
       RendererUtils.restoreRendererAndSceneState(renderer, scene, kept);
     }
   };
+  return ball;
 }
