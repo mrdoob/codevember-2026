@@ -11,9 +11,10 @@ import { Vector3 } from 'three/webgpu';
 // - sand: where the beams come down, a fine trickle of sand falls in them (as
 //   the guides throw it, to show the light), heard from where each lands,
 //   in pours and grains;
-// - the ball (ball.js), heard from where it is: as it rolls, a low rumble that
+// - the ball (ball.js), heard from where it is: as it rolls, a light rumble that
 //   grows and brightens with its speed and the crunch of the grains under it,
-//   the faster the thicker; and a dull knock when it strikes a wall.
+//   the faster the thicker; and a short knock when it strikes a wall. (Lower and
+//   louder, as at first, it sounded too heavy.)
 // Browsers only start audio after a gesture, so start() is called from the
 // first click or key press.
 const LEVEL = 2.5, REVERB = 1.8;
@@ -101,22 +102,21 @@ export function createSoundscape() {
     }
     // The ball: a rumble and a crunch, by its speed; its knocks, as they come.
     const where = panner(2, 1), rumbleBand = context.createBiquadFilter(), rumble = context.createGain();
-    rumbleBand.type = 'lowpass'; rumbleBand.frequency.value = 140; rumbleBand.Q.value = .7; rumble.gain.value = 0;
+    rumbleBand.type = 'lowpass'; rumbleBand.frequency.value = 240; rumbleBand.Q.value = .7; rumble.gain.value = 0;
     noise(6, true).connect(rumbleBand).connect(rumble).connect(where);
     const crunchBand = context.createBiquadFilter(), crunch = context.createGain(), grit = clicks(2, 260);
-    crunchBand.type = 'bandpass'; crunchBand.frequency.value = 2600; crunchBand.Q.value = .8; crunch.gain.value = 0;
+    crunchBand.type = 'bandpass'; crunchBand.frequency.value = 3400; crunchBand.Q.value = .8; crunch.gain.value = 0;
     grit.connect(crunchBand).connect(crunch).connect(where);
     const wet = context.createGain(); wet.gain.value = .4;
     where.connect(master); where.connect(wet).connect(send);
     rolling = { where, rumble, rumbleBand, crunch, grit };
   }
-  // A knock against a wall, `speed` m/s into it: a low thud falling in pitch, and
-  // a short burst of grit.
+  // A knock against a wall, `speed` m/s into it: a short thud falling in pitch.
   function knockAt(speed, at) {
     const strength = Math.min(1, speed / 2), thud = context.createOscillator(), body = context.createGain();
-    thud.type = 'sine'; thud.frequency.setValueAtTime(95, at); thud.frequency.exponentialRampToValueAtTime(48, at + .18);
-    body.gain.setValueAtTime(0, at); body.gain.linearRampToValueAtTime(.35 * strength, at + .004); body.gain.exponentialRampToValueAtTime(.0001, at + .35);
-    thud.connect(body).connect(rolling.where); thud.start(at); thud.stop(at + .4);
+    thud.type = 'sine'; thud.frequency.setValueAtTime(200, at); thud.frequency.exponentialRampToValueAtTime(120, at + .1);
+    body.gain.setValueAtTime(0, at); body.gain.linearRampToValueAtTime(.22 * strength, at + .003); body.gain.exponentialRampToValueAtTime(.0001, at + .18);
+    thud.connect(body).connect(rolling.where); thud.start(at); thud.stop(at + .22);
   }
 
   return {
@@ -156,9 +156,9 @@ export function createSoundscape() {
       if (ball && rolling) {
         const p = ball.position, speed = ball.enabled ? Math.min(1.5, Math.hypot(ball.velocity.x, ball.velocity.z) / 2.4) : 0;
         place(rolling.where, p.x, p.y - .3, p.z, at);
-        rolling.rumble.gain.setTargetAtTime(.16 * speed ** .8, at, .08);
-        rolling.rumbleBand.frequency.setTargetAtTime(110 + 230 * speed, at, .1);
-        rolling.crunch.gain.setTargetAtTime(.05 * speed, at, .08);
+        rolling.rumble.gain.setTargetAtTime(.07 * speed ** .8, at, .08);
+        rolling.rumbleBand.frequency.setTargetAtTime(240 + 520 * speed, at, .1);
+        rolling.crunch.gain.setTargetAtTime(.065 * speed, at, .08);
         rolling.grit.playbackRate.setTargetAtTime(.4 + .9 * speed, at, .1);
         if (ball.knock.count !== knocks) { knocks = ball.knock.count; if (ball.enabled) knockAt(ball.knock.speed, at); }
       }
