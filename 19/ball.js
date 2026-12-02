@@ -21,10 +21,10 @@ import { PATH, locate } from './viewer.js';
 //   in all. In the picture's alpha is how far off what it shows is, and by that a
 //   reflection finds where it meets it, in a few steps: near as the sand and the
 //   walls are, looked up by its direction alone it swam.
-//   It is scratched (SCRATCHES), with straight scratches of two sizes, so
-//   that it is seen to turn as it rolls (a perfect mirror that rolls looks like one
-//   that slides): along each the reflection is blurred and a little lighter, as a
-//   groove scatters what it reflects across itself; and in a beam the sun catches
+//   It is dented a little, and scratched (SCRATCHES), with straight grooves of
+//   three sizes, so that it is seen to turn as it rolls (a perfect mirror that
+//   rolls looks like one that slides): along each the reflection is bent, blurred
+//   and a little lighter, as a groove scatters what it reflects across itself; and in a beam the sun catches
 //   them, each where it would send the sun the camera's way, as a fine groove
 //   sends what falls on it round a cone about itself. (Smudged and dusted with
 //   sand, as at first, it looked dirty.)
@@ -54,9 +54,9 @@ export const BALL = { radius: .43, mirror: .6, sunlit: 32, spot: { angle: 1.4, p
   roll: { pace: 2.4, run: 5, grip: 2, drag: 1, sand: .6, bounce: .3, feel: .4 },
   trail: { cell: .035, off: 4.6, reach: .3, window: 64 } };
 const centreR = uniform(new Vector4(0, -100, 0, BALL.radius)), on = uniform(1), toSun = uniform(new Vector3(0, 1, 0)), step = uniform(new Vector3()), time = uniform(0);
-// The scratches, in two sizes: cells to its radius, the share of them that have
+// The scratches, in three sizes: cells to its radius, the share of them that have
 // one, how long one is at most (of a cell) and how wide (m).
-const SCRATCHES = [{ cells: 6, share: .3, long: .8, wide: .0018, seed: 1 }, { cells: 3, share: .4, long: .8, wide: .0024, seed: 2 }];
+const SCRATCHES = [{ cells: 10, share: .45, long: .8, wide: .0014, seed: 3 }, { cells: 6, share: .5, long: .8, wide: .0018, seed: 1 }, { cells: 3, share: .6, long: .8, wide: .0024, seed: 2 }];
 const ROLL = BALL.roll, TRAIL = BALL.trail, COLUMNS = Math.ceil(PATH.total / TRAIL.cell), ROWS = Math.ceil(2 * TRAIL.off / TRAIL.cell);
 const ALONG = PATH.total / COLUMNS, ACROSS = 2 * TRAIL.off / ROWS;
 // The heights over the sand at which the ball stands clear of the walls, and how
@@ -190,14 +190,17 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
     // (No thinner than a pixel, and fainter by as much: further off, a haze.)
     const pixel = fwidth(positionWorld).length().mul(.7), width = pixel.max(wide);
     const amount = smoothstep(width, 0, across).mul(float(wide).div(width)).mul(smoothstep(half, half.mul(.55), abs(along))).mul(edge(h(0), float(share))).mul(h(8).mul(.7).add(.3));
-    return { amount, way: modelWorldMatrix.mul(vec4(way, 0)).xyz.normalize() };
+    // (A groove: its sides lean in towards its middle.)
+    const inward = off.sub(way.mul(along.clamp(half.negate(), half))).negate().normalize();
+    return { amount, way: modelWorldMatrix.mul(vec4(way, 0)).xyz.normalize(), lean: modelWorldMatrix.mul(vec4(inward, 0)).xyz.normalize().mul(amount.mul(.3)) };
   };
   const lit = Fn(() => {
     const p = positionWorld, n0 = p.sub(centreR.xyz).normalize(), q = positionGeometry.div(BALL.radius), qn = q.normalize();
     // Its finish, fixed to it: a little uneven, and scratched.
-    const dents = vec3(mx_noise_float(q.mul(6)), mx_noise_float(q.mul(6).add(19)), mx_noise_float(q.mul(6).add(41))).mul(.012);
+    const dents = vec3(mx_noise_float(q.mul(6)), mx_noise_float(q.mul(6).add(19)), mx_noise_float(q.mul(6).add(41))).mul(.026)
+      .add(vec3(mx_noise_float(q.mul(17).add(5)), mx_noise_float(q.mul(17).add(23)), mx_noise_float(q.mul(17).add(47))).mul(.009));
     const scratches = SCRATCHES.map(size => scratched(q, qn, size));
-    const n = n0.add(dents).normalize(), view = p.sub(cameraPosition).normalize(), r = reflect(view, n).toVar();
+    const n = n0.add(dents).add(scratches.reduce((sum, s) => sum.add(s.lean), vec3(0))).normalize(), view = p.sub(cameraPosition).normalize(), r = reflect(view, n).toVar();
     // Where the reflection meets what it shows: from the sand, level, or a couple of
     // metres off, then on or back along it by how far short or past that is of what
     // the picture has in that direction.
