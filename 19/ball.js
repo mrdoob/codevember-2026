@@ -296,6 +296,9 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
   const axis = new Vector3(), turn = new Quaternion(), frustum = new Frustum(), matrix = new Matrix4(), axes = [new Vector3(), new Vector3(), new Vector3()];
   const here = {}, there = {}, gap = {}, sand = {}, at = {}, rnd = randomSeed(1);
   let s = null, t = 0, rolled = 0, next = 0, since = 0, kept;
+  // Its knocks against the walls, for the sound (soundscape.js): how many, and
+  // how hard the last (m/s into the wall).
+  const knock = { count: 0, speed: 0 };
   // Where it lies on the line, and how far off it (kept so in every way it is
   // moved: the walk rolls it on from there, the offset fading).
   const onLine = () => { s = PATH.wrap(PATH.project(position.x, position.z, here).s); offset.subVectors(position, PATH.point(s, want)).setY(0); };
@@ -315,7 +318,7 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
     if (wall) {
       p.x += c.nx * (u - at.u); p.z += c.nz * (u - at.u);
       const into = v ? (v.x * c.nx + v.z * c.nz) * wall : 0;
-      if (into > 0) { v.x -= c.nx * into * wall * (1 + ROLL.bounce); v.z -= c.nz * into * wall * (1 + ROLL.bounce); }
+      if (into > 0) { v.x -= c.nx * into * wall * (1 + ROLL.bounce); v.z -= c.nz * into * wall * (1 + ROLL.bounce); if (into > .25) { knock.count++; knock.speed = into; } }
     }
     p.y = floorHeight(at.t, u, sand) + BALL.radius - BALL.sunk;
   }
@@ -342,7 +345,7 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
     trail.needsUpdate = true;
   }
   return {
-    mesh, position, velocity, target, sunlit,
+    mesh, position, velocity, target, sunlit, knock,
     get s() { return s; }, get t() { return t; }, get enabled() { return settings.sphere; },
     // To `to` metres along the walk's line (catching up at BALL.speed, waiting if
     // it is ahead).

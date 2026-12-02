@@ -168,6 +168,7 @@ export async function startExperiment() {
   // Sound (soundscape.js): built on the first click, tap or key press, as
   // browsers require; M or the panel turns it off and on.
   const soundscape = createSoundscape();
+  soundscape.follow(ball);
   soundscape.setEnabled(settings.sound);
   const listen = () => soundscape.start(undefined, BEAMS);
   for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, listen, { capture: true });
