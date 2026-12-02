@@ -13,8 +13,8 @@ import { Vector3 } from 'three/webgpu';
 //   in pours and grains;
 // - the ball (ball.js), heard from where it is: as it rolls, the hiss of the
 //   sand under it, as the sand pouring in the beams sounds, louder the faster it
-//   goes and coming and going as the grains do, over a quiet low rumble; and a
-//   short knock when it strikes a wall. (As a crunch, clicks a few dozen a
+//   goes and coming and going as the grains do, over a quiet low rumble; and the
+//   knock of steel on rock when it strikes a wall. (As a crunch, clicks a few dozen a
 //   second, it sounded like gravel: there are a great many grains.)
 // Browsers only start audio after a gesture, so start() is called from the
 // first click or key press.
@@ -105,14 +105,37 @@ export function createSoundscape() {
     // (Little of it to the echoes: a hiss rang on there after the ball had stopped.)
     const wet = context.createGain(); wet.gain.value = .12;
     where.connect(master); where.connect(wet).connect(send);
-    rolling = { where, rumble, rumbleBand, hiss, hissBand };
+    // (And half a second of noise for the knocks to draw on.)
+    const burst = context.createBuffer(1, context.sampleRate / 2, context.sampleRate), white = burst.getChannelData(0);
+    for (let i = 0; i < white.length; i++) white[i] = Math.random() * 2 - 1;
+    rolling = { where, rumble, rumbleBand, hiss, hissBand, burst };
   }
-  // A knock against a wall, `speed` m/s into it: a short thud falling in pitch.
+  // A knock against a wall, `speed` m/s into it: steel on sandstone. A clack, a few
+  // milliseconds of noise round 3 kHz; a short thump under it; the ball's own ring,
+  // three partials out of tune with one another, dying over half a second; and a
+  // little sand shaken loose, a soft hiss trailing off. All the louder and the
+  // brighter the harder it strikes. (A thud alone, as at first, sounded like a
+  // bump, not like steel.)
   function knockAt(speed, at) {
-    const strength = Math.min(1, speed / 2), thud = context.createOscillator(), body = context.createGain();
-    thud.type = 'sine'; thud.frequency.setValueAtTime(200, at); thud.frequency.exponentialRampToValueAtTime(120, at + .1);
-    body.gain.setValueAtTime(0, at); body.gain.linearRampToValueAtTime(.22 * strength, at + .003); body.gain.exponentialRampToValueAtTime(.0001, at + .18);
-    thud.connect(body).connect(rolling.where); thud.start(at); thud.stop(at + .22);
+    const strength = Math.min(1, speed / 2), out = rolling.where;
+    const envelope = (node, peak, rise, fall) => { node.gain.setValueAtTime(0, at); node.gain.linearRampToValueAtTime(peak, at + rise); node.gain.exponentialRampToValueAtTime(.0001, at + fall); return node; };
+    const noisy = (band, frequency, q, peak, rise, fall) => {
+      const source = context.createBufferSource(), filter = context.createBiquadFilter();
+      source.buffer = rolling.burst; source.playbackRate.value = .9 + Math.random() * .2;
+      filter.type = band; filter.frequency.value = frequency; filter.Q.value = q;
+      source.connect(filter).connect(envelope(context.createGain(), peak, rise, fall)).connect(out);
+      source.start(at, Math.random() * .2); source.stop(at + fall + .02);
+    };
+    const tone = (from, to, peak, rise, fall) => {
+      const oscillator = context.createOscillator();
+      oscillator.frequency.setValueAtTime(from, at); if (to !== from) oscillator.frequency.exponentialRampToValueAtTime(to, at + fall * .6);
+      oscillator.connect(envelope(context.createGain(), peak, rise, fall)).connect(out);
+      oscillator.start(at); oscillator.stop(at + fall + .02);
+    };
+    noisy('bandpass', 2600 + 1400 * strength, .9, .4 * strength, .001, .035);
+    tone(150, 85, .16 * strength, .002, .14);
+    for (const [frequency, level, fall] of [[640, .045, .55], [1180, .03, .4], [1870, .02, .3]]) tone(frequency * (1 + (Math.random() - .5) * .02), frequency, level * strength, .003, fall);
+    noisy('highpass', 4000, .7, .05 * strength, .012, .45);
   }
 
   return {
