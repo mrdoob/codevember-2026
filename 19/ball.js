@@ -217,7 +217,10 @@ export function createBall(renderer, scene, { sun, sky, settings, canyon, room =
     const sc = shadowMatrix.mul(vec4(centreR.xyz.add(n.mul(centreR.w.add(.03))), 1)).xyz, inBeam = texture(sun.shadow.map.depthTexture, vec2(sc.x, sc.y.oneMinus())).compare(sc.z).mul(edge(0, dot(n, toSun))).toVar();
     const glint = smoothstep(.9975, .9995, dot(r, toSun)).mul(inBeam).mul(25);
     const caught = scratches.reduce((sum, s) => sum.add(s.amount.mul(smoothstep(.06, 0, abs(dot(r, s.way).sub(dot(toSun, s.way)))))), float(0)).mul(inBeam).mul(4);
-    return mirror.add(sunColour.mul(glint.add(caught))).mul(steel);
+    // (Held under the largest half float, 65504, which the sun in the mirror is
+    // 25 times: the frame is kept in half floats, and a GPU may store what is over
+    // their largest as infinity.)
+    return mirror.add(sunColour.mul(glint.add(caught))).mul(steel).min(60000);
   })();
   material.colorNode = lit;
   // (In its alpha, that it is no matt rock: the near light leaves it be.)
