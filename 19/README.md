@@ -6,7 +6,7 @@ A walk through a slot canyon of Navajo sandstone at midsummer noon, after Upper 
 npm start
 ```
 
-Open <http://localhost:8019/> in a WebGPU browser. There is no build step. The page loads Three.js revision `7260d88` from jsDelivr. `npm test` runs the Node checks of the canyon (Day 16's install, through the `node_modules` symlink).
+Open <http://localhost:8019/> in a WebGPU browser. There is no build step. The page loads Three.js revision `f517b2b` from jsDelivr. `npm test` runs the Node checks of the canyon (Day 16's install, through the `node_modules` symlink).
 
 ## Controls
 
