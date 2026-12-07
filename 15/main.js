@@ -26,7 +26,7 @@ export async function startExperiment(loading) {
   renderer.drawingPipeline = meshlets;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(52, 1, 2, 260000);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)'), settings = createSettings(reduced.matches);
+  const settings = createSettings();
   const performanceInfo = { fps: 0, frameMs: 0 };
   let meterStart = null, meterFrames = 0;
   let manual = false, disposed = false, dirty = true, last = null, time = 0;
@@ -85,7 +85,6 @@ export async function startExperiment(loading) {
   const daylight = createDaylightControls(settings, atmosphere.sun, atmosphere.cloudPhase, changed, events);
   window.addEventListener('resize', resize, events);
   document.addEventListener('visibilitychange', () => { last = null; }, events);
-  reduced.addEventListener('change', () => { settings.paused = reduced.matches; settings.drift = !reduced.matches; changed(); }, events);
   window.addEventListener('keydown', event => {
     if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(event.target.tagName) || event.target.isContentEditable || event.repeat) return;
     if (event.code === 'Space') { event.preventDefault(); settings.paused = !settings.paused; changed(); }

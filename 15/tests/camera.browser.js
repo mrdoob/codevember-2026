@@ -129,8 +129,8 @@ export function checkCameraMotion() {
     rover.speed = 12; rover.moving = true; for (let i = 0; i < 600; i++) step();
     assert(maximumAngle < .016 && maximumStep < .001, 'Driving vibration jumps or shakes too strongly');
     settings.drift = false; for (let i = 0; i < 300; i++) step();
-    assert(baseline.quaternion.angleTo(camera.quaternion) < 1e-6, 'Reduced-motion setting did not disable sway');
-    return { maximumAngleDegrees: maximumAngle * 180 / Math.PI, maximumFrameStepDegrees: maximumStep * 180 / Math.PI, radius, noPositionalDrift: true, reducedMotionRespected: true };
+    assert(baseline.quaternion.angleTo(camera.quaternion) < 1e-6, 'Camera drift setting did not disable sway');
+    return { maximumAngleDegrees: maximumAngle * 180 / Math.PI, maximumFrameStepDegrees: maximumStep * 180 / Math.PI, radius, noPositionalDrift: true, driftSettingRespected: true };
   } finally {
     navigation.dispose(); document.body.className = bodyClass; if (hud) hud.hidden = hidden;
   }

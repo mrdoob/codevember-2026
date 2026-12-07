@@ -33,7 +33,7 @@ The experiment starts in Rover view with a settled suspension and a curved 70 m 
 
 The mobile joystick follows Day 13's floating control, with a dead zone and analogue response. Releasing or cancelling a touch releases the throttle and steering; extra fingers do not take over. Other views retain touch orbiting and pinch zoom. Keyboard and camera interaction remain available while scene animation is paused. Canvas focus never draws an outline.
 
-Settings expose lighting, GI, clouds, dust, heat distortion, surface relief, rendering resolution, LOD transitions and meshlet visualization. Reduced motion starts with scene animation paused and camera drift disabled; hidden tabs stop advancing. The default rendering resolution is 1.25× CSS pixels. This is a GPU-intensive experiment; mobile controls do not imply support or a fixed frame rate on every mobile GPU.
+Settings expose lighting, GI, clouds, dust, heat distortion, surface relief, rendering resolution, LOD transitions and meshlet visualization. Hidden tabs stop advancing. The default rendering resolution is 1.25× CSS pixels. This is a GPU-intensive experiment; mobile controls do not imply support or a fixed frame rate on every mobile GPU.
 
 ## Rendering
 
@@ -58,7 +58,7 @@ Automatic recovery detects a settled rollover after 1.8 seconds, or 3.5 seconds 
 
 Each leg has two main pieces: an outward shoulder and a shin aligned with the inboard steering plane. The shin meets the wheel hub through the tire's central opening, without an exposed horizontal connector. The chassis has a longer rounded rear shell with a matching collision hull. Shadow invalidation compares the current chassis and wheel pose with the last rendered pose, so slow downhill creep and suspension settling cannot leave a cached shadow behind.
 
-Sand contacts stamp subtle tread impressions into a bounded ring of 8,192 instances. Tracks and wheel spray follow each tire's steering and travel direction, and stop on stone or unsupported wheels. Existing wheel dust keeps drifting and fading after the rover stops, including when ambient animation is paused. The camera keeps its follow radius through turns and continues easing after input ends. Gentle idle sway and speed-dependent vibration affect only its final orientation, leaving the chase distance and collision sweep stable. Camera drift and reduced-motion settings disable the sway.
+Sand contacts stamp subtle tread impressions into a bounded ring of 8,192 instances. Tracks and wheel spray follow each tire's steering and travel direction, and stop on stone or unsupported wheels. Existing wheel dust keeps drifting and fading after the rover stops, including when ambient animation is paused. The camera keeps its follow radius through turns and continues easing after input ends. Gentle idle sway and speed-dependent vibration affect only its final orientation, leaving the chase distance and collision sweep stable. Turning Camera drift off disables the sway.
 
 ## Source map
 
