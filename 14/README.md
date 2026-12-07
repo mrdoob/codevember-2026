@@ -28,7 +28,7 @@ For static hosting, serve `index.html`, `style.css`, the root JavaScript modules
 | H               | Hide or show the interface                                                  |
 | Settings        | Adjust pulling, materials, lighting, depth of field, dust and color grading |
 
-Playback starts automatically. Reduced motion starts paused; hidden tabs stop advancing, and losing focus releases a held pull. Resolution defaults to native DPR, including DPR 2 and DPR 3, subject to the GPU's texture-size limit. Settings → Light & lens offers lower resolution overrides.
+Playback starts automatically. Hidden tabs stop advancing, and losing focus releases a held pull. Resolution defaults to native DPR, including DPR 2 and DPR 3, subject to the GPU's texture-size limit. Settings → Light & lens offers lower resolution overrides.
 
 The chosen defaults use restrained corrosion (0.18), surface relief 0.65, fracture light 4 and no ambient dust. Color grading starts at exposure 1, contrast 1.5, saturation 1.5, temperature 0.75 and tint 1. Vibrance, tonal adjustments and split-toning amounts start at zero. Reset grading restores these values.
 

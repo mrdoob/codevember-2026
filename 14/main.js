@@ -38,8 +38,7 @@ export async function startExperiment() {
     sparks = createSparks(dustScene, post.dustDepth, post.focus),
     debris = createDebris(scene);
   const settings = createSettings();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let paused = reduced.matches,
+  let paused = false,
     pulling = false,
     pointer = null,
     pointerTarget = null,
@@ -259,13 +258,6 @@ export async function startExperiment() {
       last = null;
       if (document.hidden) releasePull();
       changed();
-    },
-    events,
-  );
-  reduced.addEventListener(
-    "change",
-    (e) => {
-      if (e.matches) pause(true);
     },
     events,
   );
