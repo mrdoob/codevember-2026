@@ -26,7 +26,7 @@ For static hosting, include `index.html`, `style.css`, the root JavaScript files
 - **R** to restart and restore the camera.
 - **Settings** controls rotation, perspective, radiance, tube radius, room illumination, random blinking, blink speed, electrical shimmer, floor roughness, bloom, particles, ceiling shadows, exposure, and resolution.
 
-Reduced-motion preferences start paused and make quarter turns immediate. Hidden tabs stop advancing. Paused scenes stop rendering when camera damping and manual rotation settle.
+Hidden tabs stop advancing. Paused scenes stop rendering when camera damping and manual rotation settle.
 
 ## Tube area lights
 
@@ -68,7 +68,7 @@ The sculpture’s morph does not drive the camera framing. The original initial 
 
 Alternative modes remain in Settings: **Coupled rotation** combines XW rotation with gentle YW and ZW oscillation; **Double rotation** turns simultaneously in XW and YZ; **Multi-axis poses** visits 24 curated orientations across all six rotation planes. The latter sequence takes 240 simulation seconds, or two minutes at default speed. Optional electrical shimmer is disabled by default.
 
-**Blink during moves** is enabled by default at blink speed 8. Each edge has its own period, phase, and changing outage duration, with brief fades at the transitions. Outages occupy 50–80% of each edge’s cycle, giving roughly 60% fully dark time while the blink clock advances. The blue, green, and purple palette stays attached to the edges as they rotate. The blink clock follows angular travel: it accelerates through each transition, slows near its ends, and freezes on each pose, retaining the last mix of lit and unlit tubes. Ceiling shadow movement uses the same eased travel, stopping with the sculpture. Pause and reduced-motion startup freeze animation; Restart resets it. Deterministic per-edge hashes make seeking repeatable without frame-rate-dependent randomness. Disable blinking to keep every tube steadily illuminated.
+**Blink during moves** is enabled by default at blink speed 8. Each edge has its own period, phase, and changing outage duration, with brief fades at the transitions. Outages occupy 50–80% of each edge’s cycle, giving roughly 60% fully dark time while the blink clock advances. The blue, green, and purple palette stays attached to the edges as they rotate. The blink clock follows angular travel: it accelerates through each transition, slows near its ends, and freezes on each pose, retaining the last mix of lit and unlit tubes. Ceiling shadow movement uses the same eased travel, stopping with the sculpture. Pause freezes animation; Restart resets it. Deterministic per-edge hashes make seeking repeatable without frame-rate-dependent randomness. Disable blinking to keep every tube steadily illuminated.
 
 ## Structure
 

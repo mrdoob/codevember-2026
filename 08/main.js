@@ -33,7 +33,6 @@ export async function startExperiment() {
   const status = document.querySelector("#status");
   const pauseButton = document.querySelector("#pause");
   const viewButton = document.querySelector("#change-view");
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const settings = createSettings(devicePixelRatio);
   const scene = new THREE.Scene();
   const neonScene = new THREE.Scene();
@@ -75,7 +74,7 @@ export async function startExperiment() {
   let time = 0,
     lightTime = 0,
     blinkTime = 0,
-    paused = reducedMotion.matches,
+    paused = false,
     manual = false,
     disposed = false;
   let previousTravel = 0,
@@ -135,7 +134,6 @@ export async function startExperiment() {
   }
   function quarterTurn() {
     turn.targetX += Math.PI / 2;
-    if (reducedMotion.matches) turn.x = turn.targetX;
     dirty = true;
   }
   function changeView() {
@@ -158,7 +156,7 @@ export async function startExperiment() {
     camera.fov = composition.fov;
     camera.updateProjectionMatrix();
     controls.update(0);
-    controls.enableDamping = !reducedMotion.matches;
+    controls.enableDamping = true;
     controls.autoRotate = settings.autoOrbit && !paused;
     dirty = true;
   }
@@ -221,7 +219,7 @@ export async function startExperiment() {
   }
 
   controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = !reducedMotion.matches;
+  controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.enablePan = false;
   controls.minDistance = 6;
@@ -288,14 +286,6 @@ export async function startExperiment() {
     "visibilitychange",
     () => {
       lastTime = null;
-    },
-    eventOptions,
-  );
-  reducedMotion.addEventListener(
-    "change",
-    () => {
-      if (reducedMotion.matches) pause(true);
-      controls.enableDamping = !reducedMotion.matches;
     },
     eventOptions,
   );
