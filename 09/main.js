@@ -28,7 +28,6 @@ export async function startExperiment() {
     throw new Error("This experiment needs a browser with WebGPU.");
   const canvas = document.querySelector("canvas"),
     status = document.querySelector("#status");
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const settings = {
     auto: true,
     mode: DEFAULT_MODE,
@@ -40,7 +39,7 @@ export async function startExperiment() {
     grains: false,
     grainCount: FINE_GRAIN_COUNT,
     roughness: 0.88,
-    orbit: !reducedMotion,
+    orbit: true,
     orbitSpeed: 0.4,
     ...COLOR_GRADING_DEFAULTS,
     resolution: Math.min(devicePixelRatio, 1.5),
@@ -130,7 +129,7 @@ export async function startExperiment() {
   const wavePipeline = createPipeline(
     wavePass.getTextureNode().rgb.add(glow.rgb),
   );
-  let paused = reducedMotion,
+  let paused = false,
     stopped = false,
     manual = false,
     lastTime = null,
@@ -197,7 +196,7 @@ export async function startExperiment() {
     settings.view = value;
     const wave = value === "wave";
     viewTarget = wave ? 1 : 0;
-    if (immediate || reducedMotion) {
+    if (immediate) {
       viewBlend = viewTarget;
       viewVelocity = 0;
     }
@@ -206,7 +205,7 @@ export async function startExperiment() {
   function setParticles(value, { immediate = false } = {}) {
     settings.grains = Boolean(value);
     particleTarget = settings.grains ? 1 : 0;
-    if (immediate || reducedMotion) {
+    if (immediate) {
       particleBlend = particleTarget;
       particleVelocity = 0;
     }
@@ -285,11 +284,6 @@ export async function startExperiment() {
     simulation.mode = index;
     simulation.nextAt = simulation.time + 120;
     frequencyTarget = modeFrequency(index);
-    if (reducedMotion) {
-      settings.frequency = simulation.frequency = frequencyTarget;
-      frequencyTarget = null;
-      frequencyVelocity = 0;
-    }
     frequencyControl.updateDisplay();
     settings.mode = index;
     modeControl.updateDisplay();
