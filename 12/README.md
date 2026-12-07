@@ -21,7 +21,7 @@ Open **http://localhost:8012/**. Python 3 serves the files. To browse the galler
 - **R** resets the feathers and camera. **H** hides the interface.
 - **Settings** controls wind, time, fall speed, auto orbit, lighting, subsurface scattering, focus, blur, bloom, saturation, and resolution.
 
-The camera starts at Y = −1.75 at a target distance of 6, with room to drag lower. Zoom spans 5–11 units, height spans −2.5–5, and the camera looks upward at a fixed 10° angle. Auto orbit runs at 6°/second (one turn per minute) and resumes after dragging. The vertical field of view is 40°, widening to 46° in portrait. Rendering uses the full device DPR by default, with explicit 1×, 1.5×, and 2× overrides. Reduced-motion preferences start the scene paused; hidden tabs stop advancing.
+The camera starts at Y = −1.75 at a target distance of 6, with room to drag lower. Zoom spans 5–11 units, height spans −2.5–5, and the camera looks upward at a fixed 10° angle. Auto orbit runs at 6°/second (one turn per minute) and resumes after dragging. The vertical field of view is 40°, widening to 46° in portrait. Rendering uses the full device DPR by default, with explicit 1×, 1.5×, and 2× overrides. Hidden tabs stop advancing.
 
 ## Scene and motion
 

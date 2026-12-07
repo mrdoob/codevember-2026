@@ -1,8 +1,8 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { CAMERA } from './scene-constants.js';
 
-export function createSettings(reduced = false) {
-  return { breeze: 1, speed: 1, fallSpeed: 1, autoOrbit: true, orbitSpeed: 6, paused: reduced, exposure: 1.05, sunlight: 1, scattering: 1, aperture: 3.2, environmentBlur: true, focus: CAMERA.radius, bloom: .16, saturation: 1.08, resolution: 0 };
+export function createSettings() {
+  return { breeze: 1, speed: 1, fallSpeed: 1, autoOrbit: true, orbitSpeed: 6, paused: false, exposure: 1.05, sunlight: 1, scattering: 1, aperture: 3.2, environmentBlur: true, focus: CAMERA.radius, bloom: .16, saturation: 1.08, resolution: 0 };
 }
 export function createSettingsPanel(settings, actions) {
   const gui = new GUI({ title: 'Settings', width: 238 });

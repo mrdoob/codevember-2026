@@ -21,8 +21,7 @@ export async function startExperiment() {
   renderer.drawingPipeline = meshlets;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(CAMERA.fov, 1, CAMERA.near, CAMERA.far);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const settings = createSettings(reduced.matches);
+  const settings = createSettings();
   const landscape = createLandscape(scene);
   const fibers = createFeatherMaterial();
   const field = createFeatherField(scene, fibers.material, camera);
@@ -73,7 +72,6 @@ export async function startExperiment() {
   const gui = createSettingsPanel(settings, { changed, resize, gust, reset });
   window.addEventListener('resize', resize, events);
   document.addEventListener('visibilitychange', () => { last = null; }, events);
-  reduced.addEventListener('change', () => { settings.paused = reduced.matches; changed(); }, events);
   window.addEventListener('keydown', event => {
     if (/INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || event.target.isContentEditable) return;
     if (event.code === 'Space') { event.preventDefault(); settings.paused = !settings.paused; changed(); }
