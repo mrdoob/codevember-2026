@@ -1,7 +1,7 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 
-export function createSettings(reduced = false) {
-  return { paused: reduced, speed: 2.4, walkSpeed: 2, height: 1.48, fog: 1, lights: 1, moon: 1, snowfall: .65, exposure: .86, bloom: .3, resolution: 0, map: false, meshlets: false, music: true, volume: .55 };
+export function createSettings() {
+  return { paused: false, speed: 2.4, walkSpeed: 2, height: 1.48, fog: 1, lights: 1, moon: 1, snowfall: .65, exposure: .86, bloom: .3, resolution: 0, map: false, meshlets: false, music: true, volume: .55 };
 }
 export function createSettingsPanel(settings, actions) {
   const gui = new GUI({ title: 'Settings', width: 238 });

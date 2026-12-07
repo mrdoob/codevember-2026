@@ -24,7 +24,7 @@ Open **http://localhost:8013/**. The Python 3 preview server disables caching of
 - **Audio off / Audio on**, at the bottom left, starts or mutes the score without taking over the camera. Scene interactions also enable sound; a deliberate mute stays muted. This is the only footer control.
 - **Settings** controls flight and walking speeds, eye height, sound, fog, lighting, snow, exposure, bloom, resolution, and meshlet visualization.
 
-Hidden tabs stop advancing. Reduced-motion preferences start the scene paused until the user moves or resumes it. Losing focus or canceling a touch clears held input.
+Hidden tabs stop advancing. Losing focus or canceling a touch clears held input.
 
 ## Scene and motion
 

@@ -24,8 +24,7 @@ export async function startExperiment() {
   renderer.lighting.dispose(); renderer.lighting = new ClusteredLighting(256, 32, 24, 32);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(.008, .015, .032);
   const camera = new THREE.PerspectiveCamera(53, 1, .08, 70);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const settings = createSettings(reduced.matches), maze = createMaze();
+  const settings = createSettings(), maze = createMaze();
   const materials = createMaterials();
   let manual = false, disposed = false, dirty = true, last = null, time = 0;
   const music = createMusic(settings);
@@ -66,7 +65,6 @@ export async function startExperiment() {
   const gui = createSettingsPanel(settings, { changed, resize, map, restartFlight, sound: () => { music.sync(); if (settings.music) void music.unlock(); } });
   window.addEventListener('resize', resize, events);
   document.addEventListener('visibilitychange', () => { last = null; }, events);
-  reduced.addEventListener('change', () => { settings.paused = reduced.matches; changed(); }, events);
   window.addEventListener('keydown', event => {
     if (/INPUT|TEXTAREA|SELECT/.test(event.target.tagName) || event.target.isContentEditable) return;
     if (event.target.closest?.('[data-no-navigation]') && ['Space', 'Enter'].includes(event.code)) return;
