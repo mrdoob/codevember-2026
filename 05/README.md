@@ -32,7 +32,7 @@ The camera follows the opening ascent with a slightly delayed ease. All four roc
 
 Rendering defaults to 4× MSAA, ambient occlusion off, and 100% of CSS resolution, independent of high-DPI scaling. FXAA is used only when MSAA is disabled. Higher resolution and lower LOD error improve detail at additional GPU cost.
 
-Reduced-motion preferences start the scene paused on the ground. Hidden tabs stop advancing. A paused scene stops rendering once the camera settles. Resources are released when leaving the page.
+Hidden tabs stop advancing. A paused scene stops rendering once the camera settles. Resources are released when leaving the page.
 
 ## Implementation
 

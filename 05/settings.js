@@ -1,8 +1,8 @@
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
 
-export function createSettings(reducedMotion = false) {
+export function createSettings() {
   return {
-    pause: reducedMotion,
+    pause: false,
     autoOrbit: true, breeze: .35, wetness: .3, translucency: .75,
     density: 1, sporophytes: false, exposure: 1.15, saturation: .95,
     gradeStrength: .85, gradeContrast: 1.2, gradeShadows: .65, gradeHighlights: .5,

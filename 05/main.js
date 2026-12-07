@@ -24,7 +24,7 @@ export async function startExperiment() {
   const progress = message => { status.textContent = message; };
   const abort = new AbortController();
   const listen = (object, name, fn) => object.addEventListener(name, fn, { signal: abort.signal });
-  const settings = createSettings(matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const settings = createSettings();
   let renderer, garden, habitat, materials, post, controls, gui, meshlets, fireflies, backgroundLight;
   let stopped = false, animation = 0, dirty = true, lastTime = null, manual = false, focusTimer;
   const scene = new THREE.Scene();
