@@ -37,7 +37,7 @@ export async function startExperiment(){
   await new Promise(resolve=>setTimeout(resolve,30));
   const spores=createSpores(4194304,materials.optics);
   const post=createPostProcessing(renderer,scene,camera,spores,materials,displayOutput);
-  const settings={paused:matchMedia('(prefers-reduced-motion: reduce)').matches,adaptive:true,orbit:true,resolution:1.5};
+  const settings={paused:false,adaptive:true,orbit:true,resolution:1.5};
   const metrics={frames:0,fps:0,frameMs:0,particleCount:spores.count,adjustments:[],device:renderer.backend.device.adapterInfo??null};
   let manual=false,last=0,frameWindow=[],windowStart=0,settleUntil=performance.now()+7000,ceiling=spores.maxCount,ceilingUntil=0;
   function resize(){
