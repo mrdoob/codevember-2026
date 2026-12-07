@@ -1,8 +1,8 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 
-export function createSettings(reducedMotion) {
+export function createSettings() {
   return {
-    paused: reducedMotion, sound: true, resolution: 1,
+    paused: false, sound: true, resolution: 1,
     // Light
     sun: 1, sky: 1, bounce: 1, turn: 1, shadowSize: 4096,
     // Rock

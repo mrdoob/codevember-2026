@@ -31,8 +31,7 @@ export async function startExperiment() {
   window.addEventListener('pagehide', () => displayOutput.dispose(), { once: true });
   renderer.toneMapping = NoToneMapping;
 
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const settings = createSettings(reducedMotion);
+  const settings = createSettings();
   const scene = new Scene();
   // A wide lens, as the photographers use in there.
   const camera = new PerspectiveCamera(52, innerWidth / innerHeight, .05, 400);
@@ -144,7 +143,7 @@ export async function startExperiment() {
     stones: stones.map(({ geometry }) => ({ geometry, material: mirroredStone }))
   }, room });
   // The walk, which rolls it, and whoever takes over (viewer.js).
-  const viewer = createViewer(camera, canvas, { ball, reducedMotion, start, room });
+  const viewer = createViewer(camera, canvas, { ball, start, room });
   let simTime = 0, last = 0, manual = false, samples = [], windowStart = performance.now();
   const metrics = { fps: 0, frameMs: 0 };
 

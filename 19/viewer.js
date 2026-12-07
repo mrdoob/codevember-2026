@@ -267,7 +267,7 @@ const tourTimeAt = s => { const f = wrapS(s) / line.ds, j = Math.floor(f) % line
 
 // `ball`: what the walk rolls and the visitor takes over (ball.js). `room`: the
 // slot the visitor goes about in, as canyon.js's slot() (the worn one).
-export function createViewer(camera, canvas, { ball, reducedMotion = false, start = 0, room = slot } = {}) {
+export function createViewer(camera, canvas, { ball, start = 0, room = slot } = {}) {
   const view = walkView(start), position = view.position.clone(), aim = new Vector3(), focus = new Vector3();
   const tourFov = camera.fov, keys = new Set(), pointers = new Map();
   let yaw = view.yaw, pitch = view.pitch, fov = camera.fov, mode = 'tour', blend = 1, tourTime = start, where = view.t;
@@ -409,7 +409,7 @@ export function createViewer(camera, canvas, { ball, reducedMotion = false, star
       if (!ball.enabled && (mode === 'ball' || orbited)) { if (mode === 'ball') mode = 'free'; orbited = false; offRig(); }
       else if (ball.enabled && mode === 'free') { facing(yaw, 0, reach); ball.drop(position.x + reach.x * 3, position.z + reach.z * 3, where); mode = 'ball'; toRig(); }
       if (mode === 'tour') {
-        if (advance && !reducedMotion) tourTime += dt;
+        if (advance) tourTime += dt;
         walkView(tourTime, view);
         ball.follow(view.s, dt);
         fov += (tourFov - fov) * (1 - Math.exp(-dt));
