@@ -24,7 +24,7 @@ For static hosting, publish `index.html`, `style.css`, and the root JavaScript f
 - **R** to restart.
 - **Settings** controls speed, materials, camera motion, reflections, depth of field, resolution, and color grading.
 
-Reduced-motion preferences start on a paused reveal; advancing selects another still. Hidden tabs stop advancing, and paused scenes stop rendering after camera movement settles. Default resolution is capped at 1.5× device pixels; 2× is available in Settings.
+Hidden tabs stop advancing, and paused scenes stop rendering after camera movement settles. Default resolution is capped at 1.5× device pixels; 2× is available in Settings.
 
 ## Structure
 

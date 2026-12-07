@@ -23,11 +23,8 @@ export async function startExperiment() {
     throw new Error("This experiment needs a browser with WebGPU.");
   const canvas = document.querySelector("canvas"),
     status = document.querySelector("#status");
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const settings = createSettings(devicePixelRatio);
   const journey = new Journey();
-  journey.paused = reducedMotion;
-  if (reducedMotion) journey.seek(0.3);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 90);
   camera.position.set(0, 0, CAMERA_DISTANCE);
@@ -82,14 +79,13 @@ export async function startExperiment() {
     dirty = true;
   }
   function next() {
-    // Reduced motion advances directly to a readable still; otherwise travel
-    // through the same animation, preserving the current scale and velocity.
-    if (reducedMotion) journey.seek(journey.index + 1.3);
-    else targetDepth = journey.index + 1;
+    // Travel through the same animation, preserving the current scale and
+    // velocity.
+    targetDepth = journey.index + 1;
     dirty = true;
   }
   function reset() {
-    journey.seek(reducedMotion ? 0.3 : 0);
+    journey.seek(0);
     turn.targetX = turn.targetY = 0;
     targetDepth = null;
     lastTime = null;
