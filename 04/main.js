@@ -29,7 +29,7 @@ export async function startExperiment() {
   const settings = {
     ...DEFAULT_PHYSICS,
     speed: 1,
-    pause: matchMedia('(prefers-reduced-motion: reduce)').matches,
+    pause: false,
     palette: 'Haberdashery',
     sheen: 1,
     bump: 1.2,

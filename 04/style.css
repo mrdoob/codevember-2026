@@ -96,8 +96,3 @@ header p {
     top: 78px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  * {
-    scroll-behavior: auto;
-  }
-}

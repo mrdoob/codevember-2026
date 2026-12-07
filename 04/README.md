@@ -21,7 +21,7 @@ Open **http://localhost:8004**. Python 3 is required for the local server. Use `
 - **Space** pauses/resumes; **R** resets the tangle; **C** changes the palette.
 - **Settings** adjusts feeding, feeder orbit, softness, friction, speed, fiber relief, fiber alignment, sheen, shadows, grading, and resolution. Set Feeder orbit to zero for a stationary ring.
 
-The four palettes are Haberdashery, Wildflower, Seaside, and Sorbet. A reduced-motion preference starts the scene paused; press Space to start it.
+The four palettes are Haberdashery, Wildflower, Seaside, and Sorbet.
 
 Auto orbit is enabled by default. Turn it off under Studio to hold the camera still.
 
@@ -60,7 +60,7 @@ await runGPUChecks(tangle);
 
 This checks empty-floor initialization, paused feeding, growth and indirect drawing, settled positions and material orientation while feeding continues, GPU picking and grabbing, waking contacts, release, a complete recycling cycle, finite frame buffers, full width through the cut, and resetting to an empty floor. A stacked-strand regression also verifies that removing the lower strand wakes the upper strand and lets gravity drop it onto the floor. It temporarily drives the scene and restores the settings afterward. Full-buffer readbacks happen only in these diagnostics.
 
-Browser checks exercised WebGPU and WebGL2 rendering, dragging, background orbit, keyboard shortcuts, idle pause, portrait layout, and reduced motion. Local screenshots and check reports live in the ignored `exports/` directory.
+Browser checks exercised WebGPU and WebGL2 rendering, dragging, background orbit, keyboard shortcuts, idle pause, and portrait layout. Local screenshots and check reports live in the ignored `exports/` directory.
 
 For inspection or frame-by-frame capture, `window.tangle` exposes `pause`, `reset`, `palette`, `advance`, `render`, `inspect`, the simulation, camera, and renderer. `await tangle.inspect()` identifies the active physics engine and checks its state; in GPU mode this performs an explicit readback. The `simulationMs` metric measures CPU dispatch/update time, not GPU execution time. Set `tangle.manual = true` to suspend the interactive loop, then call `tangle.advance(1 / 30)` and `tangle.render()` for each frame. `advance` accepts at most 0.1 seconds per call.
 
