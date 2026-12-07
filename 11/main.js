@@ -55,8 +55,7 @@ export async function startExperiment() {
     ...createMossMaterials(),
   };
   const settings = createSettings();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let paused = reduced.matches,
+  let paused = false,
     pulling = false,
     manual = false,
     disposed = false;
@@ -284,7 +283,7 @@ export async function startExperiment() {
       pulling,
       speed: settings.speed,
       strength: settings.strength,
-      orbitSpeed: reduced.matches ? 0 : settings.orbitSpeed,
+      orbitSpeed: settings.orbitSpeed,
     });
     if (drag.shot?.simulation.broken) drag.release();
     changed();
@@ -312,13 +311,6 @@ export async function startExperiment() {
       last = null;
       if (document.hidden) drag.release();
       changed();
-    },
-    events,
-  );
-  reduced.addEventListener(
-    "change",
-    (e) => {
-      if (e.matches) pause(true);
     },
     events,
   );
@@ -355,11 +347,6 @@ export async function startExperiment() {
     if (journey.current.simulation.time > 3) prepareNext();
   }
   resize();
-  // With reduced motion, show a settled mine immediately so it can still be
-  // picked up without needing the removed playback controls.
-  if (paused)
-    while (journey.current.simulation.phase !== "ready" && journey.time < 16)
-      journey.advance(1 / 120, { orbitSpeed: 0 });
   pause(paused);
   setAuto(settings.auto);
   render();
