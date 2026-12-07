@@ -28,7 +28,7 @@ For static hosting, keep `index.html`, `style.css`, the root JavaScript files, a
 - **Settings** contains Motion, Lighting, Screen space, and Glass controls. Defaults include time speed 1, indirect light 6, caustic strength 0.5, IOR 1.7, and transmission 1. **Refraction blur** softens only the transmitted image; its default footprint is 2 CSS pixels.
 - **Left / Right** wind time; **G / S / C** toggle SSGI, SSR, and comparison; **R** restores the starting camera.
 
-Reduced-motion preferences start paused with auto orbit disabled. Hidden tabs stop advancing. Startup precompiles scene materials asynchronously and waits for the first GPU frame before revealing controls. Paused scenes render settling frames after changes, then stop drawing. Pointer cancellation, lost focus, and lost capture safely release a grabbed planet.
+Hidden tabs stop advancing. Startup precompiles scene materials asynchronously and waits for the first GPU frame before revealing controls. Paused scenes render settling frames after changes, then stop drawing. Pointer cancellation, lost focus, and lost capture safely release a grabbed planet.
 
 ## Implementation
 

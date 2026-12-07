@@ -1,10 +1,10 @@
 import { GUI } from "three/addons/libs/lil-gui.module.min.js";
 
-export function createSettings(reducedMotion = false) {
+export function createSettings() {
   return {
-    pause: reducedMotion,
+    pause: false,
     speed: 1,
-    autoOrbit: !reducedMotion,
+    autoOrbit: true,
     cameraView: "Instrument",
     ssgi: true,
     ssr: true,

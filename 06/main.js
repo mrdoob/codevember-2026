@@ -19,9 +19,6 @@ export async function startExperiment() {
     status = document.querySelector("#status");
   const abort = new AbortController(),
     signal = abort.signal;
-  const reducedMotion = matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
   const cameraViews = {
     Instrument: { target: [0, 5.15, 0], position: [0, 7.5, 19.3] },
     "Three-quarter": { target: [0, 5.15, 0], position: [12, 7.5, 15] },
@@ -33,7 +30,7 @@ export async function startExperiment() {
     Side: { target: [0, 5.15, 0], position: [19.3, 6.2, 0] },
   };
   const cameraViewNames = Object.keys(cameraViews);
-  const settings = createSettings(reducedMotion);
+  const settings = createSettings();
   let renderer, materials, model, studio, post, controls, winding, glass, gui;
   let frame = 0,
     stopped = false,
@@ -289,8 +286,7 @@ export async function startExperiment() {
       applyLighting();
     }
     function setLighting(daylight) {
-      daylightTransition.setTarget(daylight, reducedMotion);
-      if (reducedMotion) applyLighting();
+      daylightTransition.setTarget(daylight);
       syncButtons();
       changed();
     }
