@@ -31,7 +31,7 @@ Static hosting needs `index.html`, `style.css` and all root JavaScript files, se
 
 The eight views cycle through Observatory, Amber school, Azure school, Green school, Yellow school, Across the dais, Through the columns and Terrace overlook. School views follow the actual fish centroid and heading; dragging returns to Free orbit. Auto orbit is enabled by default.
 
-The sphere emits a ripple when it rises into the surface. Its 20-second cycle reaches an 8 cm gap above the pedestal. Fish, plants, water, particles and following cameras share the same clock. Reduced motion starts paused; hidden tabs stop advancing time. Paused rendering settles the reflection history, then sleeps until something changes.
+The sphere emits a ripple when it rises into the surface. Its 20-second cycle reaches an 8 cm gap above the pedestal. Fish, plants, water, particles and following cameras share the same clock. Hidden tabs stop advancing time. Paused rendering settles the reflection history, then sleeps until something changes.
 
 Settings includes independent fog and color-grading resets. Fog uses distance from the camera, with density 1.5, color `#295661` and start distance 4.5 m. Exposure defaults to 1.5, temperature to 0.25, saturation to 1.15, contrast to 1.5 and vignette to 1. Auto resolution caps rendering at approximately 1.2 million pixels and 1.5× device scale; explicit 1×, 1.5× and 2× overrides are available.
 

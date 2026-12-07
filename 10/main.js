@@ -29,7 +29,6 @@ export async function startExperiment() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.transmitted = true;
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const settings = {
     speed: 1,
     waves: 1,
@@ -117,7 +116,7 @@ export async function startExperiment() {
   );
   let time = 0,
     floatTime = INITIAL_FLOAT_TIME,
-    paused = reducedMotion.matches,
+    paused = false,
     manual = false,
     disposed = false;
   let lastTime = null,
