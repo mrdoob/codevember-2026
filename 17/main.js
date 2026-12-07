@@ -53,7 +53,7 @@ export async function startExperiment(){
   const seafloor=createSeafloor({caustics,optics,plants:[...forest.placements,...forest.fronds],ambientDepth:environment.depth,time:current.time,sunlight});scene.add(seafloor.group);
   const journey=createJourney(camera,canvas,{onFreeSwim(){settings.flight=false;meshlets.lodThreshold=1;},ground:seafloor.surfaceHeight});journey.reset();
   let nativeRatio=devicePixelRatio,panel=null;
-  const settings=createSettings(matchMedia('(prefers-reduced-motion: reduce)').matches,nativeRatio);
+  const settings=createSettings(nativeRatio);
   const metrics={fps:0,frameMs:0,frames:0,history:[],adjustments:[]};
   let manual=false,last=0,windowStart=0,samples=[],settleUntil=performance.now()+9000;
   let slowWindows=0,probe=null,blockedUntil=0;

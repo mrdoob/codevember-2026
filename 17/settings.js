@@ -1,7 +1,7 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 
-export function createSettings(reducedMotion,nativeRatio){
-  return {flight:true,paused:reducedMotion,flightRate:1,current:1,density:.8,caustics:.65,rays:1,exposure:.65,
+export function createSettings(nativeRatio){
+  return {flight:true,paused:false,flightRate:1,current:1,density:.8,caustics:.65,rays:1,exposure:.65,
     translucency:1,adaptive:true,resolution:nativeRatio,meshlets:false,sound:true,
     temperature:.35,tint:0,saturation:1,contrast:1.15,vignette:2};
 }
