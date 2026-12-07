@@ -48,8 +48,7 @@ export async function startExperiment() {
   window.addEventListener('pagehide', () => displayOutput.dispose(), { once: true });
   renderer.toneMapping = NoToneMapping;
 
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const settings = createSettings(reducedMotion);
+  const settings = createSettings();
   // The tour and the pendulums come round together (pendulum.js): the
   // earth's spin a few percent off its setting, the tour a little off its
   // pace, so that left alone the page loops every few minutes.
@@ -226,7 +225,7 @@ export async function startExperiment() {
   }
   showBakedLight();
 
-  const viewer = createViewer(camera, canvas, { reducedMotion, plan: parts, tour: settings.tour, tourRate: loop.tourSpeed });
+  const viewer = createViewer(camera, canvas, { plan: parts, tour: settings.tour, tourRate: loop.tourSpeed });
   let simTime = 0;
 
   // Always the display's native pixel ratio, only capped so the drawing

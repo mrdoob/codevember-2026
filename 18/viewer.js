@@ -88,7 +88,7 @@ function nearestTourTime(point, steps = 2000) {
 
 // `tourRate`: tour seconds a second (main.js plays it a little off its pace
 // so that it loops with the pendulums).
-export function createViewer(camera, canvas, { reducedMotion = false, plan = { walkable: [], piers: [] }, tour = true, tourRate = 1 } = {}) {
+export function createViewer(camera, canvas, { plan = { walkable: [], piers: [] }, tour = true, tourRate = 1 } = {}) {
   const pose = tourPose(0);
   const position = pose.position.clone();
   const tourFov = camera.fov;
@@ -153,7 +153,7 @@ export function createViewer(camera, canvas, { reducedMotion = false, plan = { w
     reset() { if (mode !== 'tour') { tourTime = nearestTourTime(position); mode = 'tour'; blend = 0; } },
     update(dt, advance = true) {
       if (mode === 'tour') {
-        if (advance && !reducedMotion) tourTime += dt * tourRate;
+        if (advance) tourTime += dt * tourRate;
         tourPose(tourTime, pose);
         blend = Math.min(1, blend + dt / 3);
         const k = blend < 1 ? 1 - Math.exp(-dt * 2.5) : 1;

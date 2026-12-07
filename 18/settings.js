@@ -1,8 +1,8 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 
-export function createSettings(reducedMotion) {
+export function createSettings() {
   return {
-    paused: reducedMotion, tour: true, sound: true,
+    paused: false, tour: true, sound: true,
     // Pendulum
     radius: 1, height: .2, amplitude: 5, earth: 2000,
     // Light: the sky and sun through the windows (the bounce light baked

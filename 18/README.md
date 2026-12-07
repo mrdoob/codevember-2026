@@ -10,7 +10,7 @@ Open <http://localhost:8018/> in a WebGPU browser. There is no build step. The p
 
 ## Controls
 
-The camera tours the building from the start. Dragging, the walk keys or a pinch hands it over: drag to look, **W A S D** or the arrow keys to walk (**Shift** faster, **Q**/**E** to rise and sink), pinch to zoom on touch screens. The walker keeps to the floor of the plan and out of the piers. **R** returns to the tour, joining it where it passes nearest; the hint shows where the tour is in its loop. **Space** pauses, **M** turns the sound off and on, **H** hides the interface. Reduced-motion preferences start the scene paused. The **Settings** panel ([lil-gui](https://lil-gui.georgealways.com/)) holds the pendulums, the light, the materials, the colour grade and the display.
+The camera tours the building from the start. Dragging, the walk keys or a pinch hands it over: drag to look, **W A S D** or the arrow keys to walk (**Shift** faster, **Q**/**E** to rise and sink), pinch to zoom on touch screens. The walker keeps to the floor of the plan and out of the piers. **R** returns to the tour, joining it where it passes nearest; the hint shows where the tour is in its loop. **Space** pauses, **M** turns the sound off and on, **H** hides the interface. The **Settings** panel ([lil-gui](https://lil-gui.georgealways.com/)) holds the pendulums, the light, the materials, the colour grade and the display.
 
 ## The tour
 
