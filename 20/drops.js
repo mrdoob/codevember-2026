@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, CustomBlending, Matrix4, Mesh, MeshBasicNodeMaterial, OneFactor, OneMinusSrcAlphaFactor, StorageBufferAttribute } from 'three/webgpu';
-import { Continue, Discard, Fn, If, Loop, attribute, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cross, exp, float, instanceIndex, max, min, mrt, normalize, positionWorld, reflect, refract, select, sqrt, storage, uint, uniform, varyingProperty, vec2, vec3, vec4, viewZToPerspectiveDepth, viewportSharedTexture } from 'three/tsl';
+import { Continue, Discard, Fn, If, Loop, attribute, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, cross, exp, float, instanceIndex, max, min, mrt, normalize, positionWorld, reflect, refract, screenUV, select, sqrt, storage, uint, uniform, varyingProperty, vec2, vec3, vec4, viewZToPerspectiveDepth, viewportDepthTexture, viewportSharedTexture } from 'three/tsl';
 import { packDew } from './dew.js';
 
 // The dew (dew.js), drawn: each drop a square facing the camera over its
@@ -73,7 +73,15 @@ export function createDrops(drops, glow) {
     const bound = sqrt(lateral.mul(lateral).add(half.mul(half)));
     // Drawn at least a pixel across: how much larger than it is.
     const grow = max(float(1), pixelAngle.mul(cameraPosition.sub(middle).length()).mul(.55).div(bound));
-    return { centre, R, axis, cos, squash, onLeaf, middle, bound, grow, moved };
+    // The square brought nearer the eye, each corner along its own line from
+    // it, by this much: as near as the front of the drop, so that what hides
+    // all of the drop hides its pixels before they are worked out, and
+    // covering the pixels it covered. (The rest are tested in colorNode. With
+    // the drop's own depth written instead, as at first, every pixel of every
+    // square was worked out, hidden or not: 2.1 of the dew's 5 ms in a view
+    // of 1100 × 500.)
+    const nearer = bound.div(middle.sub(cameraPosition).dot(cameraWorldMatrix.element(2).xyz.negate())).oneMinus().max(.05);
+    return { centre, R, axis, cos, squash, onLeaf, middle, bound, grow, nearer, moved };
   };
 
   const material = new MeshBasicNodeMaterial();
@@ -85,7 +93,7 @@ export function createDrops(drops, glow) {
     const p = d.middle.add(right.mul(corner.x).add(up.mul(corner.y)).mul(d.bound.mul(d.grow).mul(1.03))).toVar();
     const a = viewProjection.mul(vec4(p, 1)), b = previousViewProjection.mul(vec4(p.sub(d.moved()), 1));
     vMotion.assign(a.xy.div(a.w).sub(b.xy.div(b.w)));
-    return p;
+    return cameraPosition.add(p.sub(cameraPosition).mul(d.nearer));
   })();
 
   // Along the axis scaled by 1 / squash (the drop a sphere in it).
@@ -126,8 +134,9 @@ export function createDrops(drops, glow) {
   material.colorNode = Fn(() => {
     const d = dropOf(vDrop), { centre, R, axis, cos, squash } = d;
     // The line from the eye, through the pixel as if the drop were drawn
-    // its own size.
-    const virtual = d.middle.add(positionWorld.sub(d.middle).div(d.grow));
+    // its own size (on the square where it was before it was brought nearer).
+    const onSquare = cameraPosition.add(positionWorld.sub(cameraPosition).div(d.nearer));
+    const virtual = d.middle.add(onSquare.sub(d.middle).div(d.grow));
     const o = cameraPosition, dir = virtual.sub(o).normalize().toVar();
     const oc = o.sub(centre), os = unsquash(oc, axis, squash), ds = unsquash(dir, axis, squash);
     const A = ds.dot(ds), B = os.dot(ds), C = os.dot(os).sub(R.mul(R)), disc = B.mul(B).sub(A.mul(C));
@@ -136,6 +145,10 @@ export function createDrops(drops, glow) {
     const h = oc.add(dir.mul(t)).toVar(), base = squash.mul(R).mul(cos).toVar();
     // Under the base: the leaf is in front of the drop there.
     If(t.lessThan(0).or(h.dot(axis).lessThan(base.sub(R.mul(1e-3)))), () => { Discard(); });
+    // Hidden by what is in front of the drop itself (what is drawn so far,
+    // its depth copied as the drops are drawn).
+    const depth = viewZToPerspectiveDepth(cameraViewMatrix.mul(vec4(centre.add(h), 1)).z, cameraNear, cameraFar);
+    If(depth.greaterThan(viewportDepthTexture(screenUV).x), () => { Discard(); });
     const N = normalize(unsquash(unsquash(h, axis, squash), axis, squash)).toVar(), hit = centre.add(h).toVar();
     const F = fresnel(N.dot(dir).negate());
     // Refracted in; then to the leaf under it, or out through its far side.
@@ -194,16 +207,6 @@ export function createDrops(drops, glow) {
     return reflected.mul(shine).add(transmitted.mul(shine.oneMinus())).mul(coverage);
   })();
   material.opacityNode = Fn(() => { const d = dropOf(vDrop); return d.grow.mul(d.grow).reciprocal(); })();
-  // Where the drop is, not the square: so the leaf hides what is under it.
-  material.depthNode = Fn(() => {
-    const d = dropOf(vDrop), virtual = d.middle.add(positionWorld.sub(d.middle).div(d.grow));
-    const dir = virtual.sub(cameraPosition).normalize(), oc = cameraPosition.sub(d.centre);
-    const os = unsquash(oc, d.axis, d.squash), ds = unsquash(dir, d.axis, d.squash);
-    const A = ds.dot(ds), B = os.dot(ds), C = os.dot(os).sub(d.R.mul(d.R));
-    const t = B.negate().sub(sqrt(B.mul(B).sub(A.mul(C)).max(0))).div(A);
-    const viewZ = cameraViewMatrix.mul(vec4(cameraPosition.add(dir.mul(t)), 1)).z;
-    return viewZToPerspectiveDepth(viewZ, cameraNear, cameraFar);
-  })();
   material.mrtNode = mrt({ velocity: vMotion });
   material.transparent = true;
   material.depthWrite = false;
