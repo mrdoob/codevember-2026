@@ -30,7 +30,10 @@ import { unlitMaterial } from './materials.js';
 //            deep in the turf the pixel is, along the way to the light, and
 //            lights it as the leaves are lit (glow.surfaceLight), with the
 //            light through a leaf's other face as well (a moss leaf is a
-//            single layer of cells).
+//            single layer of cells), but by the cocoons as one light, all
+//            but the sporophytes (`asOne`: lit by each, one by one, the rest
+//            looked no different, and took twice as long; the setae and
+//            capsules nearest the cocoons, lit as one, had bright rims).
 // ?meshlets colours each meshlet its own colour.
 const KAPPA = .9 / MM, KAPPA_SKY = .45 / MM;
 
@@ -220,7 +223,7 @@ export function createVegetation(undergrowth, glow, { debug = false } = {}) {
     // pulsing (the meshlet's `pulse` is its own, cull).
     const fungal = is(ORGAN.gill).add(is(ORGAN.cap).mul(t.mul(.55).add(.45)).mul(zones.mul(-.16).add(1))).add(is(ORGAN.stipe).mul(t.pow(2).mul(.3)));
     If(fungal.greaterThan(0), () => { glowing.assign(vec3(.55, 1, .6).mul(glow.fungus.mul(fungal).mul(pulse))); });
-    return glow.mist(glow.surfaceLight(p, n, v, { albedo, roughness, f0: float(.04), seen: seenOf, transmit, occlusion: exp(depth.mul(-KAPPA_SKY)) }).add(glowing), p);
+    return glow.mist(glow.surfaceLight(p, n, v, { albedo, roughness, f0: float(.04), seen: seenOf, transmit, occlusion: exp(depth.mul(-KAPPA_SKY)), asOne: is(ORGAN.capsule).add(is(ORGAN.seta)).oneMinus() }).add(glowing), p);
   })();
   // Its motion on screen, for the antialiasing (temporal.js).
   material.mrtNode = mrt({ velocity: vMotion });

@@ -26,7 +26,7 @@ import { KIND, holdCode, holdParts } from './floss.js';
 //            the leaf is worked out, drops.js).
 const WATER = { density: 1000, tension: .072, g: 9.81 };
 
-export function placeDew(field, cocoons, undergrowth, { seed = 91, count = 7000, reach = .23 } = {}) {
+export function placeDew(field, cocoons, undergrowth, { seed = 91, count = 3500, reach = .23 } = {}) {
   const rnd = random(seed), drops = [];
   const local = [0, 0, 0];
   const clear = (x, y, z, r) => cocoons.every(c => c.level(c.toLocal([x, y, z], local)) > 1.03 + r / Math.min(...c.half));

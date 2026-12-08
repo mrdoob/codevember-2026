@@ -101,7 +101,10 @@ const PULSE_SIZE = .055, PULSE_TURN = 2.6;
 // on water at any distance (smooth, it mirrors each), the two blended over
 // FAR_BLEND. (Twelve lights to one over the floor and the trunks behind the
 // pile, the half of the picture farthest from them; out there, a few percent
-// off, and under the lens's blur.)
+// off, and under the lens's blur.) The undergrowth is lit so at any distance
+// (`asOne`), all but its sporophytes: it starts beyond the leaves, 4 cm and
+// more from the cocoons, and lit by each it looked no different, but for
+// bright rims, lit so, on the setae and capsules nearest them.
 const FAR = .24, FAR_BLEND = .06;
 
 export function createGlow(cocoons, field) {
@@ -347,8 +350,9 @@ export function createGlow(cocoons, field) {
   // `specular`: whether to add the sheen. A thin leaf (`transmit`, its
   // transmittance) also lets through, diffusely, the light falling on its
   // other face; and `occlusion` dims what comes from all round (the night's
-  // and the glows' thrown back), inside a turf of moss.
-  function surfaceLight(p, n, v, { albedo, roughness = float(.8), f0 = float(.03), skip = int(-1), baked = true, seen = null, specular: sheen = true, transmit = null, occlusion = null }) {
+  // and the glows' thrown back), inside a turf of moss. `asOne`: how much
+  // the cocoons are one light there (0 to 1), in place of how far it is.
+  function surfaceLight(p, n, v, { albedo, roughness = float(.8), f0 = float(.03), skip = int(-1), baked = true, seen = null, specular: sheen = true, transmit = null, occlusion = null, asOne = null }) {
     const diffuse = vec3(0).toVar(), specular = vec3(0).toVar(), around = vec3(0).toVar(), through = vec3(0).toVar();
     const a = roughness.mul(roughness).max(.03).toVar(), a2 = a.mul(a).toVar();
     const r = reflect(v.negate(), n).toVar(), nv = n.dot(v).max(1e-4).toVar();
@@ -389,7 +393,7 @@ export function createGlow(cocoons, field) {
       specular.addAssign(L.mul(facing).mul(nl).mul(D.mul(G).mul(F).mul(norm)).mul(seen).mul(w));
     };
     // How far it is from the pile (FAR): the lights one by one, or as one.
-    const whole = smoothstep(far, far.add(FAR_BLEND), p.sub(vec3(middle.x, middle.y, middle.z)).length()).mul(smoothstep(.1, .16, roughness)).toVar();
+    const whole = (asOne ?? smoothstep(far, far.add(FAR_BLEND), p.sub(vec3(middle.x, middle.y, middle.z)).length())).mul(smoothstep(.1, .16, roughness)).toVar();
     If(whole.lessThan(1), () => {
       const each = whole.oneMinus();
       Loop({ start: 0, end: N, type: 'int', name: 'li' }, ({ li: i }) => {
