@@ -164,14 +164,21 @@ export async function startExperiment() {
   controls.maxPolarAngle = Math.PI * .47;
   controls.zoomSpeed = .6; controls.rotateSpeed = .6;
   // The visitor's view is held while they move it, and for IDLE ms after
-  // they let it go; then the camera eases back on to the orbit. (A view
-  // given by ?cam=, or by a script through `manual`, is held until it is let
-  // go of.)
-  const IDLE = 5000;
+  // they let it go; then the camera goes on round from there, about the
+  // point it looks at, at the orbit's pace (once round a loop, the same
+  // way), easing into it over EASE ms. (A view given by ?cam=, or by a
+  // script through `manual`, is held until it is let go of; then the camera
+  // eases back on to the orbit itself, `backToOrbit`.)
+  const IDLE = 5000, EASE = 2500;
   let manual = false, blend = null, idleSince = null;
   const orbitPosition = new Vector3(), orbitTarget = new Vector3();
-  controls.addEventListener('start', () => { manual = true; blend = null; idleSince = null; });
-  controls.addEventListener('end', () => { idleSince = performance.now(); });
+  // Only a drag or the wheel takes the view: a click (as for the sound)
+  // moves nothing and leaves the camera going round. (The controls' own
+  // updates each frame, `placeCamera`, are not the visitor's.)
+  let pressing = false, moved = false, updating = false;
+  controls.addEventListener('start', () => { pressing = true; moved = false; });
+  controls.addEventListener('change', () => { if (!pressing || updating) return; moved = true; manual = true; blend = null; idleSince = null; });
+  controls.addEventListener('end', () => { if (moved) idleSince = performance.now(); pressing = false; });
   // (?cam=x,y,z: a fixed view, looking at the cocoons.)
   if (params.has('cam')) { manual = true; camera.position.set(...params.get('cam').split(',').map(Number)); controls.target.set(...(params.get('look') ?? '0,.016,0').split(',').map(Number)); controls.update(); }
   function backToOrbit() {
@@ -199,9 +206,15 @@ export async function startExperiment() {
     for (const path of roots) for (const { p, rr } of path) if (Math.hypot(eye.x - p[0], eye.z - p[2]) < rr + .03) floor = Math.max(floor, p[1] + rr + .03);
     eye.y = Math.max(eye.y, floor);
   }
-  function placeCamera() {
-    if (manual && idleSince !== null && performance.now() - idleSince > IDLE) backToOrbit();
-    if (manual) { controls.update(); keepClear(camera.position, controls.target); return; }
+  function placeCamera(dt = null) {
+    if (manual) {
+      const going = idleSince === null || settings.paused ? 0 : smooth((performance.now() - idleSince - IDLE) / EASE);
+      controls.autoRotate = going > 0;
+      controls.autoRotateSpeed = -60 / LOOP * settings.speed * going;
+      updating = true; controls.update(dt); updating = false;
+      keepClear(camera.position, controls.target);
+      return;
+    }
     viewAt(time, orbitPosition, orbitTarget, camera.aspect);
     if (blend) {
       const f = smooth((performance.now() - blend.start) / 2500);
@@ -318,7 +331,6 @@ export async function startExperiment() {
   window.addEventListener('keydown', e => {
     if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'Space') { e.preventDefault(); settings.paused = !settings.paused; }
-    else if (e.code === 'KeyR') backToOrbit();
     else if (e.code === 'KeyH') document.body.classList.toggle('ui-hidden');
     else if (e.code === 'KeyM') { settings.sound = !settings.sound; soundscape.setEnabled(settings.sound); }
   });
@@ -334,7 +346,7 @@ export async function startExperiment() {
     lightCocoons();
   }
   function render(dt) {
-    placeCamera();
+    placeCamera(dt);
     camera.updateMatrixWorld();
     // (?focus=: a fixed focus distance, metres, for stills.)
     const wanted = number('focus') ?? focusDistance();
