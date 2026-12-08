@@ -163,14 +163,20 @@ export async function startExperiment() {
   controls.minDistance = .09; controls.maxDistance = forest ? 1 : .26;
   controls.maxPolarAngle = Math.PI * .47;
   controls.zoomSpeed = .6; controls.rotateSpeed = .6;
-  let manual = false, blend = null;
+  // The visitor's view is held while they move it, and for IDLE ms after
+  // they let it go; then the camera eases back on to the orbit. (A view
+  // given by ?cam=, or by a script through `manual`, is held until it is let
+  // go of.)
+  const IDLE = 5000;
+  let manual = false, blend = null, idleSince = null;
   const orbitPosition = new Vector3(), orbitTarget = new Vector3();
-  controls.addEventListener('start', () => { manual = true; blend = null; });
+  controls.addEventListener('start', () => { manual = true; blend = null; idleSince = null; });
+  controls.addEventListener('end', () => { idleSince = performance.now(); });
   // (?cam=x,y,z: a fixed view, looking at the cocoons.)
   if (params.has('cam')) { manual = true; camera.position.set(...params.get('cam').split(',').map(Number)); controls.target.set(...(params.get('look') ?? '0,.016,0').split(',').map(Number)); controls.update(); }
   function backToOrbit() {
     if (!manual) return;
-    manual = false;
+    manual = false; idleSince = null;
     blend = { from: camera.position.clone(), target: controls.target.clone(), start: performance.now() };
   }
   // Out past the clearing (forest.js, from 29 cm), the camera is kept out of
@@ -194,6 +200,7 @@ export async function startExperiment() {
     eye.y = Math.max(eye.y, floor);
   }
   function placeCamera() {
+    if (manual && idleSince !== null && performance.now() - idleSince > IDLE) backToOrbit();
     if (manual) { controls.update(); keepClear(camera.position, controls.target); return; }
     viewAt(time, orbitPosition, orbitTarget, camera.aspect);
     if (blend) {
@@ -366,7 +373,7 @@ export async function startExperiment() {
     renderer, scene, camera, controls, settings, post, soundscape, metrics, displayOutput, glow, cocoons, leaves, field, silk, vegetation, drops, spores, trees, puddles,
     advance, render, resize, apply, levels,
     get time() { return time; }, set time(value) { time = ((value % LOOP) + LOOP) % LOOP; },
-    get manual() { return manual; }, set manual(value) { if (value) manual = true; else backToOrbit(); },
+    get manual() { return manual; }, set manual(value) { if (value) { manual = true; idleSince = null; } else backToOrbit(); },
     gui: panel.gui, ready: false,
     inspect() { return { fps: metrics.fps, frameMs: metrics.frameMs, viewport: [innerWidth, innerHeight], pixelRatio: renderer.getPixelRatio(), points, time, levels: [...levels], adapter: renderer.backend.device.adapterInfo }; }
   };
