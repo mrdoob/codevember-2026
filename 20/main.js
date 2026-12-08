@@ -114,6 +114,8 @@ export async function startExperiment() {
   // (Its bound as they lay, and as far as they float, timeline.js.)
   shellGeometry.computeBoundingSphere();
   shellGeometry.boundingSphere.radius += .03;
+  shellGeometry.computeBoundingBox();
+  shellGeometry.boundingBox.expandByScalar(.03);
   scene.add(shells);
   // (The floss's own arrays are let go once it is drawn: only the count is
   // kept.)
@@ -374,7 +376,9 @@ export async function startExperiment() {
   // dew: once each is on the GPU (a mesh when it is first in view), its
   // arrays here are let go of, 70 MB of the page's memory and more (another
   // 80 with all the floss). (Their counts and bounds are kept; what is drawn
-  // never needs them again, and nothing is written to them from here.)
+  // never needs them again, and nothing is written to them from here. Asked
+  // for again, as three's devtools asks, the bounds stay as they were: worked
+  // out afresh from the empty arrays, as at first, they were NaN.)
   let drawn = 0;
   const onGPU = a => renderer.backend.has(a) && renderer.backend.get(a).buffer !== undefined;
   const statics = [...silk.statics, ...shellMaterial.statics, ...(vegetation?.statics ?? []), ...(drops?.statics ?? [])];
@@ -386,7 +390,9 @@ export async function startExperiment() {
       // not read is never sent.)
       if (!g.attributes.position.array.length || !onGPU(g.attributes.position)) continue;
       g.boundingSphere ?? g.computeBoundingSphere();
+      g.boundingBox ?? g.computeBoundingBox();
       for (const a of all) a.array = new a.array.constructor(0);
+      g.computeBoundingBox = g.computeBoundingSphere = () => {};
     }
     for (const a of statics) if (a.array.length && onGPU(a)) a.array = new a.array.constructor(0);
   };
