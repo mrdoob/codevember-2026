@@ -21,8 +21,8 @@ import { createAutoExposure, kelvinToLinear } from './exposure.js';
 //             point's distance); lens.js spreads each point's light over that
 //             disc, nearer over farther. (Its radius in pixels was taken for
 //             one in pixels of twice the size, at first: the blur was half
-//             what it was set to, f/8 drawn as f/16. f/16 it stays, set as
-//             such, settings.js.)
+//             what it was set to, f/8 drawn as f/16. f/16 it stayed, set as
+//             such, and is now f/24, settings.js.)
 //   glare     the lens's veiling glare: light scattered in the glass and off
 //             the barrel spreads a little of every bright thing over what is
 //             round it (three's bloom, with no threshold: a share of all the

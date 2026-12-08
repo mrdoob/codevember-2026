@@ -13,10 +13,11 @@ export function createSettings() {
     glow: 1, sky: 1, bounce: 1, moss: 1, fungus: 1, spores: 1, haze: 1,
     // Camera: set, not metered (metering would even out the glows' coming and
     // going); balanced a little cooler than the lamps, so they look warm; a
-    // macro lens at f/16 (at f/8, close up, two millimetres of a cocoon were
-    // in focus, and its floss went soft a little way off); glare.
-    ev100: 9.3, autoExposure: false, compensation: 0, whiteBalance: 4700, fNumber: 16, focusBlur: true, glare: .035,
-    saturation: 1.25, contrast: 1.15, vignette: .8
+    // macro lens at f/24 (at f/8, close up, two millimetres of a cocoon were
+    // in focus, and its floss went soft a little way off; f/16 next); glare.
+    // (EV100 9.3, glare .035, saturation 1.25 and contrast 1.15 before.)
+    ev100: 9.75, autoExposure: false, compensation: 0, whiteBalance: 4700, fNumber: 24, focusBlur: true, glare: .05,
+    saturation: 1, contrast: 1.5, vignette: .8
   };
 }
 
