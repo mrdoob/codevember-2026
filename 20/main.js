@@ -287,7 +287,7 @@ export async function startExperiment() {
     for (let k = 0; k < 7; k++) { const m = (out + t) / 2; if (inside(c, m)) t = m; else out = m; }
     return t * (way[0] * forward.x + way[1] * forward.y + way[2] * forward.z);
   }
-  let focus = null;
+  let focus = null, fixedFocus = null;
 
   // ---- The picture (post-processing.js), settings, sound ----
   // The spores in the air (spores.js; ?nospores: none), drawn over the
@@ -348,8 +348,9 @@ export async function startExperiment() {
   function render(dt) {
     placeCamera(dt);
     camera.updateMatrixWorld();
-    // (?focus=: a fixed focus distance, metres, for stills.)
-    const wanted = number('focus') ?? focusDistance();
+    // (?focus=: a fixed focus distance, metres, for stills; or one a script
+    // sets, `focus`.)
+    const wanted = fixedFocus ?? number('focus') ?? focusDistance();
     focus = focus === null ? wanted : focus + (wanted - focus) * (1 - Math.exp(-(dt ?? 1 / 60) / .2));
     post.setFocus(focus, renderer.getDrawingBufferSize(size).y);
     glow.frame.value = frameCount++ % 64;
@@ -386,6 +387,10 @@ export async function startExperiment() {
     advance, render, resize, apply, levels,
     get time() { return time; }, set time(value) { time = ((value % LOOP) + LOOP) % LOOP; },
     get manual() { return manual; }, set manual(value) { if (value) { manual = true; idleSince = null; } else backToOrbit(); },
+    get driven() { return driven; }, set driven(value) { driven = !!value; last = 0; },
+    // The focus (m along the view): as the lens has it now; a fixed one, from
+    // now on (null: the page's own again); and where the page would turn it.
+    get focus() { return focus; }, set focus(value) { fixedFocus = value; if (value !== null) focus = value; }, focusDistance,
     gui: panel.gui, ready: false,
     inspect() { return { fps: metrics.fps, frameMs: metrics.frameMs, viewport: [innerWidth, innerHeight], pixelRatio: renderer.getPixelRatio(), points, time, levels: [...levels], adapter: renderer.backend.device.adapterInfo }; }
   };
@@ -414,11 +419,15 @@ export async function startExperiment() {
     }
     for (const a of statics) if (a.array.length && onGPU(a)) a.array = new a.array.constructor(0);
   };
+  // (`driven`: a script draws the frames itself, scripts/capture-video.js;
+  // the page's own loop then draws none.)
+  let driven = false;
   function frame(now) {
     requestAnimationFrame(frame);
-    if (document.hidden) { last = 0; return; }
+    sweep(now);
+    if (document.hidden || driven) { last = 0; return; }
     const raw = last ? (now - last) / 1000 : 1 / 60, dt = Math.min(raw, .1); last = now;
-    advance(dt); render(dt); sweep(now);
+    advance(dt); render(dt);
     if (++drawn % 120 === 3) letGo();
     soundscape.update(camera, cocoons.map((c, i) => ({ position: cocoonPositions[i], level: levels[i] })), breezeAt(time, camera.position.x, camera.position.z));
     if (raw > 0) samples.push(raw * 1000);
