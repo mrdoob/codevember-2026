@@ -37,9 +37,7 @@ import { MIST } from './glow.js';
 //            there they are large discs, out of focus, in front of the
 //            pile (as bright as their light made them, as at first, they
 //            hung over it as a haze of blots).
-//            were, they glitter round the pile), times `gain` (settings.js,
-//            Spore light), each a little brighter or dimmer as it turns.
-//   drawn    after the lens's blur (lens.js), as a point of light is out of
+//   drawn   after the lens's blur (lens.js), as a point of light is out of
 //            focus: its light spread evenly over its circle of confusion
 //            (as the blur's, post-processing.js), a pixel and a half across
 //            at least, so that one in focus is not lost between pixels
@@ -88,40 +86,6 @@ export function createSpores(glow, depth, lens, { count = COUNT } = {}) {
     // (Fading in and out at the top of the box and the floor.)
     const shown = smoothstep(0, .06, up).mul(smoothstep(1, .88, up)).toVar();
 
-    // The cocoons' light on it, scattered towards the eye; past the other
-    // cocoons (`shadowed`), or not.
-    const toEye = eyeAt.sub(p).toVar(), D = toEye.length().toVar(), eye = toEye.div(D).toVar();
-    const lit = shadowed => {
-      const light = vec3(0).toVar();
-      Loop({ start: 0, end: glow.count, type: 'int', name: shadowed ? 'sk' : 'uk' }, ({ [shadowed ? 'sk' : 'uk']: k }) => {
-        const s = glow.capsule(k, p), toLight = s.centre.sub(p), d = toLight.length(), from = toLight.div(d).toVar();
-        // (Inside a cocoon, it is not seen.)
-        if (!shadowed) shown.mulAssign(smoothstep(s.radius, s.radius.mul(1.15), d));
-        const seen = float(1).toVar();
-        if (shadowed) Loop({ start: 0, end: glow.count, type: 'int', name: 'so' }, ({ so: j }) => {
-          If(j.notEqual(k), () => {
-            const o = glow.spheres.element(j), to = o.xyz.sub(p), t = to.dot(from).clamp(0, d.sub(s.radius)), off = to.sub(from.mul(t));
-            seen.mulAssign(smoothstep(o.w.mul(.8), o.w.mul(1.05), off.length()));
-          });
-        });
-        const cosine = from.dot(eye).negate(), g = .6;
-        const phase = float(1 - g * g).div(float(1 + g * g).sub(cosine.mul(2 * g)).pow(1.5).mul(4 * Math.PI));
-        light.addAssign(glow.radiance.element(k).xyz.mul(s.radius.mul(s.radius).div(d.mul(d)).min(1).mul(Math.PI).mul(s.ends).add(s.facing)).mul(phase).mul(seen));
-      });
-      return light;
-    };
-    // Its cross-section (m²): a mote of 0.1 mm, some larger, some smaller;
-    // turning as it goes.
-    const size = r(3).mul(2.2).sub(1.1).exp().toVar();
-    const turning = sin(time.mul(TAU / LOOP).mul(r(4).mul(50).floor().add(40)).add(r(5).mul(TAU))).mul(.35).add(.65);
-    const scatter = float(1.6e-8 * BRIGHT).mul(size).mul(turning).toVar();
-    // Its own glow (cd), if it is one of the glowing ones.
-    const own = vec3(0).toVar();
-    If(glowing, () => {
-      const swell = sin(time.mul(TAU / LOOP).mul(r(8).mul(9).floor().add(6)).add(r(9).mul(TAU))).mul(.4).add(.6);
-      own.assign(glow.mossTint(p.xz).mul(glow.mossPulse(p.xz).mul(swell).mul(size.sqrt()).mul(SHINE)));
-    });
-
     // On the screen, and its disc there (full-resolution pixels): DISC of the
     // lens's blur, so that the motes are small points of light, not the
     // lens's wide soft discs; and each pixel of it as bright as the blur's
@@ -132,24 +96,63 @@ export function createSpores(glow, depth, lens, { count = COUNT } = {}) {
     const view = viewMatrix.mul(vec4(p, 1)).toVar(), z = view.z.negate();
     const clip = projection.mul(view).toVar(), ndc = clip.xy.div(clip.w).toVar();
     const disc = lens.k.mul(2).mul(z.sub(lens.focus).abs()).div(z).min(lens.most * 2), whole = max(disc, .75).toVar(), radius = max(disc.mul(DISC), .75).toVar();
-    // Its light in a pixel, spread evenly over its disc (cd/m²). (The light
-    // past the other cocoons worked out only for those that would show
-    // without them, a few in a hundred.)
-    const unshadowed = lit(false);
-    const close = smoothstep(.04, .16, D).mul(.9).add(.1);
-    const spread = gain.mul(FAINT).mul(shown).mul(close).mul(exp(D.mul(-MIST)))
-      .div(D.mul(D).mul(pixelAngle.mul(pixelAngle)).mul(whole.mul(whole).add(1 / 12).mul(Math.PI))).toVar();
-    const each = unshadowed.mul(scatter).add(own).mul(spread).toVar();
-    const faint = () => each.dot(vec3(.2126, .7152, .0722)).lessThan(2);
-    If(faint().not().and(z.greaterThan(near)), () => { each.assign(lit(true).mul(scatter).add(own).mul(spread)); });
     const centre = vec2(ndc.x.mul(.5).add(.5).mul(resolution.x), ndc.y.mul(-.5).add(.5).mul(resolution.y)).toVar();
     const reach = radius.add(1.5);
     const inView = centre.x.greaterThan(reach.negate()).and(centre.y.greaterThan(reach.negate())).and(centre.x.lessThan(resolution.x.add(reach))).and(centre.y.lessThan(resolution.y.add(reach)));
-    If(z.greaterThan(near).and(inView).and(faint().not()), () => {
-      const slot = atomicAdd(drawArgs.element(1), uint(1));
-      If(slot.lessThan(uint(MOST_SHOWN)), () => {
-        listed.element(slot.mul(2)).assign(vec4(centre, radius, z));
-        listed.element(slot.mul(2).add(1)).assign(vec4(each, 0));
+    // Lit only if it is in front of the eye and in view: no other is drawn.
+    // (Every one lit, as at first, 131,072 of them for the 1,300 or so
+    // drawn, the spores took 2.0 ms a frame in a view of 1100 × 500, not 1.3.)
+    If(z.greaterThan(near).and(inView), () => {
+      // The cocoons' light on it, scattered towards the eye; past the other
+      // cocoons (`shadowed`), or not.
+      const toEye = eyeAt.sub(p).toVar(), D = toEye.length().toVar(), eye = toEye.div(D).toVar();
+      const lit = shadowed => {
+        const light = vec3(0).toVar();
+        Loop({ start: 0, end: glow.count, type: 'int', name: shadowed ? 'sk' : 'uk' }, ({ [shadowed ? 'sk' : 'uk']: k }) => {
+          const s = glow.capsule(k, p), toLight = s.centre.sub(p), d = toLight.length(), from = toLight.div(d).toVar();
+          // (Inside a cocoon, it is not seen.)
+          if (!shadowed) shown.mulAssign(smoothstep(s.radius, s.radius.mul(1.15), d));
+          const seen = float(1).toVar();
+          if (shadowed) Loop({ start: 0, end: glow.count, type: 'int', name: 'so' }, ({ so: j }) => {
+            If(j.notEqual(k), () => {
+              const o = glow.spheres.element(j), to = o.xyz.sub(p), t = to.dot(from).clamp(0, d.sub(s.radius)), off = to.sub(from.mul(t));
+              seen.mulAssign(smoothstep(o.w.mul(.8), o.w.mul(1.05), off.length()));
+            });
+          });
+          const cosine = from.dot(eye).negate(), g = .6;
+          const phase = float(1 - g * g).div(float(1 + g * g).sub(cosine.mul(2 * g)).pow(1.5).mul(4 * Math.PI));
+          light.addAssign(glow.radiance.element(k).xyz.mul(s.radius.mul(s.radius).div(d.mul(d)).min(1).mul(Math.PI).mul(s.ends).add(s.facing)).mul(phase).mul(seen));
+        });
+        return light;
+      };
+      // Its cross-section (m²): a mote of 0.1 mm, some larger, some smaller;
+      // turning as it goes.
+      const size = r(3).mul(2.2).sub(1.1).exp().toVar();
+      const turning = sin(time.mul(TAU / LOOP).mul(r(4).mul(50).floor().add(40)).add(r(5).mul(TAU))).mul(.35).add(.65);
+      const scatter = float(1.6e-8 * BRIGHT).mul(size).mul(turning).toVar();
+      // Its own glow (cd), if it is one of the glowing ones.
+      const own = vec3(0).toVar();
+      If(glowing, () => {
+        const swell = sin(time.mul(TAU / LOOP).mul(r(8).mul(9).floor().add(6)).add(r(9).mul(TAU))).mul(.4).add(.6);
+        own.assign(glow.mossTint(p.xz).mul(glow.mossPulse(p.xz).mul(swell).mul(size.sqrt()).mul(SHINE)));
+      });
+
+      // Its light in a pixel, spread evenly over its disc (cd/m²). (The light
+      // past the other cocoons worked out only for those that would show
+      // without them, a few in a hundred.)
+      const unshadowed = lit(false);
+      const close = smoothstep(.04, .16, D).mul(.9).add(.1);
+      const spread = gain.mul(FAINT).mul(shown).mul(close).mul(exp(D.mul(-MIST)))
+        .div(D.mul(D).mul(pixelAngle.mul(pixelAngle)).mul(whole.mul(whole).add(1 / 12).mul(Math.PI))).toVar();
+      const each = unshadowed.mul(scatter).add(own).mul(spread).toVar();
+      const faint = () => each.dot(vec3(.2126, .7152, .0722)).lessThan(2);
+      If(faint().not(), () => { each.assign(lit(true).mul(scatter).add(own).mul(spread)); });
+      If(faint().not(), () => {
+        const slot = atomicAdd(drawArgs.element(1), uint(1));
+        If(slot.lessThan(uint(MOST_SHOWN)), () => {
+          listed.element(slot.mul(2)).assign(vec4(centre, radius, z));
+          listed.element(slot.mul(2).add(1)).assign(vec4(each, 0));
+        });
       });
     });
   })().compute(count);
