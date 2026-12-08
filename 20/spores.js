@@ -47,7 +47,7 @@ import { MIST } from './glow.js';
 //            hidden where what is drawn there is nearer; and before the
 //            glare, which spreads a bright one's light a little round it.
 //            Each worked out once a frame, in a compute pass, and those that
-//            show listed for the draw (as the moss's meshlets are,
+//            show listed for the draw (as the moss's instances are,
 //            vegetation.js), a few thousand of them: those that would add less
 //            than a tenth of the night's light to any pixel, or are out of
 //            view, are not drawn at all. (Worked out at each corner of each,

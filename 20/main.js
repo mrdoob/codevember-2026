@@ -124,8 +124,7 @@ export async function startExperiment() {
   renderer.compute(silk.prepare);
   silk.prepare.dispose();
   scene.add(silk.mesh);
-  // (?meshlets: each meshlet its own colour.)
-  const vegetation = undergrowth ? createVegetation(undergrowth, glow, { debug: params.has('meshlets') }) : null;
+  const vegetation = undergrowth ? createVegetation(undergrowth, glow) : null;
   if (vegetation) { renderer.compute(vegetation.prepare); vegetation.prepare.dispose(); scene.add(vegetation.mesh); }
   const drops = dew.length ? createDrops(dew, glow) : null;
   if (drops) scene.add(drops.mesh);

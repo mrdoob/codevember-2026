@@ -1,11 +1,11 @@
 import { MM } from './plants.js';
 import { random } from './random.js';
-import { createMeshBuilder } from './meshlets.js';
+import { createMeshBuilder } from './prototypes.js';
 import { ORGAN } from './undergrowth.js';
 
 // What else grows in the wet round the leaves (set out by undergrowth.js):
 // small bonnets, and wood sorrel. Each modelled once, a few ways, in its own
-// frame (metres, its base at the origin, y up), for the meshlets.
+// frame (metres, its base at the origin, y up), a prototype (prototypes.js).
 // Their dew (`tips`, for dew.js): where a drop hangs, [x, y, z] and the way
 // down from it; or, with a seventh number, 1, where one sits on the
 // surface, [x, y, z] and the surface's normal.

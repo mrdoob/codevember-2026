@@ -1,6 +1,6 @@
 import { MM, groundHeight } from './plants.js';
 import { random, fbm3 } from './random.js';
-import { createMeshBuilder, createMeshletLibrary, quatAxis, quatMultiply, quatRotate, quatUp } from './meshlets.js';
+import { createLibrary, createMeshBuilder, quatAxis, quatMultiply, quatRotate, quatUp } from './prototypes.js';
 import { rootPath, trunkRound } from './forest.js';
 import { mushroom, sorrel } from './herbs.js';
 
@@ -8,8 +8,8 @@ import { mushroom, sorrel } from './herbs.js';
 // (an acrocarp, as Funaria hygrometrica or Bryum are, the mosses of bare,
 // damp soil) in turfs, some of them fruiting. Each part is modelled once, a
 // few ways (`prototypes`), in its own frame, and set down many times
-// (instances): a tuft of moss shoots, a sporophyte; all of them cut into
-// meshlets (meshlets.js) and drawn as the GPU picks them (vegetation.js).
+// (instances): a tuft of moss shoots, a sporophyte (prototypes.js); drawn as
+// the GPU picks them (vegetation.js).
 // (A young lady fern grew round it too, as at first, a few plants out beyond
 // the camera's round: out of focus behind the pile, its fronds were dark
 // shapes against the dark, and gave way to the trees' trunks, forest.js.)
@@ -180,8 +180,8 @@ export function surfaceOf(field, litter = null) {
 const coveredAt = (top, x, z) => top(x, z) > groundHeight(x, z) + .1 * MM;
 
 // The moss, set out round the leaves (`field`,
-// plants.js) and the cocoons: as prototypes and instances in a meshlet
-// library, with what the drawing and the dew need besides.
+// plants.js) and the cocoons: as prototypes and instances in a library
+// (prototypes.js), with what the drawing and the dew need besides.
 //   tufts       moss turf on the bare soil, in patches (a noise, more just
 //               outside the leaves, where it is damp in their shade, thinning
 //               out far off), a tuft every 3.6 mm or so, lower towards a
@@ -201,7 +201,7 @@ const coveredAt = (top, x, z) => top(x, z) > groundHeight(x, z) + .1 * MM;
 // None of it in the puddles (`wet`, how far in from a puddle's edge, wet.js).
 export const EXTENT = 1.3, OUT = .62;
 export function buildUndergrowth(field, cocoons, { seed = 77, amount = 1, litter = null, trees = [], terrain = groundHeight, wet = () => -1 } = {}) {
-  const rnd = random(seed), wetter = random(seed + 911), library = createMeshletLibrary(), top = surfaceOf(field, litter);
+  const rnd = random(seed), wetter = random(seed + 911), library = createLibrary(), top = surfaceOf(field, litter);
   const tips = [];
 
   // Prototypes: tufts from low to tall, each in three levels of detail, by

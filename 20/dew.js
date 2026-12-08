@@ -1,7 +1,7 @@
 import { MM, groundHeight } from './plants.js';
 import { random } from './random.js';
 import { placeOf } from './undergrowth.js';
-import { quatRotate } from './meshlets.js';
+import { quatRotate } from './prototypes.js';
 import { KIND, holdCode, holdParts } from './floss.js';
 
 // Dew: the night is still and humid, the leaves and the moss colder than the

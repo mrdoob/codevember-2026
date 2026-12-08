@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { rasterVeins } from '../veins.js';
 import { MM, buildLeaves, groundHeight } from '../plants.js';
 import { placeCocoons } from '../cocoons.js';
-import { MAX_TRIANGLES, MAX_VERTICES, buildMeshlets, decodeNormal, encodeNormal } from '../meshlets.js';
+import { decodeNormal, encodeNormal } from '../prototypes.js';
 import { buildUndergrowth, mossTuft, placeOf, sporophyte, surfaceOf } from '../undergrowth.js';
 import { packDew, placeDew } from '../dew.js';
 
@@ -30,35 +30,7 @@ function* placed(name, every = 1) {
   }
 }
 
-test('meshlets: every triangle in exactly one, within the limits, inside its bound', () => {
-  for (const mesh of [sporophyte(5, { length: 20 * MM, nod: 1, ripe: .5 }).mesh, mossTuft(3, 4 * MM).mesh]) {
-    const meshlets = buildMeshlets(mesh, { reach: 30 * MM });
-    const seen = new Map();
-    for (let i = 0; i < mesh.index.length; i += 3) {
-      const key = [mesh.index[i], mesh.index[i + 1], mesh.index[i + 2]].join();
-      seen.set(key, (seen.get(key) ?? 0) + 1);
-    }
-    let triangles = 0;
-    for (const m of meshlets) {
-      assert.ok(m.triangles.length <= MAX_TRIANGLES && m.vertices.length <= MAX_VERTICES, 'within the limits');
-      const [cx, cy, cz, r] = m.sphere;
-      for (const v of m.vertices) {
-        const d = Math.hypot(mesh.position[v * 3] - cx, mesh.position[v * 3 + 1] - cy, mesh.position[v * 3 + 2] - cz);
-        assert.ok(d <= r * (1 + 1e-6) + 1e-9, 'inside its bound');
-      }
-      for (const tri of m.triangles) {
-        for (const local of tri) assert.ok(local < m.vertices.length);
-        const key = tri.map(l => m.vertices[l]).join();
-        assert.ok(seen.get(key) > 0, 'a triangle of the mesh, once');
-        seen.set(key, seen.get(key) - 1);
-        triangles++;
-      }
-    }
-    assert.equal(triangles, mesh.index.length / 3, 'all of them');
-  }
-});
-
-test('meshlets: normals packed in 24 bits come back within a degree', () => {
+test('library: normals packed in 24 bits come back within a degree', () => {
   for (let i = 0; i < 2000; i++) {
     const z = Math.cos(i * 2.399963), r = Math.sqrt(1 - z * z), a = i * .618034 * Math.PI * 2;
     const n = [r * Math.cos(a), z, r * Math.sin(a)], back = decodeNormal(encodeNormal(...n));
@@ -66,15 +38,25 @@ test('meshlets: normals packed in 24 bits come back within a degree', () => {
   }
 });
 
-test('meshlets: the packed library points only at what it holds; levels of detail meet', () => {
-  const packed = library.pack(), meshletCount = packed.meshlets.length / 4, instanceCount = packed.transforms.length / 8;
-  for (let e = 0; e < packed.entryCount; e++) assert.ok(packed.entries[e * 2] < instanceCount && packed.entries[e * 2 + 1] < meshletCount);
-  for (let m = 0; m < meshletCount; m++) {
-    const [first, firstTriangle, count] = packed.meshlets.subarray(m * 4, m * 4 + 3);
-    assert.ok(count > 0 && count <= MAX_TRIANGLES);
-    const vertices = (m + 1 < meshletCount ? packed.meshlets[m * 4 + 4] : packed.vertices.length / 4) - first;
-    for (let t = firstTriangle; t < firstTriangle + count; t++) for (let c = 0; c < 3; c++) assert.ok((packed.triangles[t] >> c * 8 & 255) < vertices);
-  }
+test('library: the packed library points only at what it holds; levels of detail meet', () => {
+  const packed = library.pack(), P = library.prototypes.length, vertexCount = packed.vertices.length / 4;
+  // Each prototype's triangles, every one, indices into its own vertices,
+  // all inside its bound.
+  library.prototypes.forEach(({ mesh }, k) => {
+    const first = packed.firstVertex[k], end = k + 1 < P ? packed.firstVertex[k + 1] : vertexCount;
+    assert.equal(packed.indices[k].length, mesh.index.length);
+    for (const v of packed.indices[k]) assert.ok(v >= first && v < end, 'an index into its own vertices');
+    const [cx, cy, cz, r] = packed.bounds.subarray(k * 4, k * 4 + 4);
+    for (let v = first; v < end; v++) {
+      const d = Math.hypot(packed.vertices[v * 4] - cx, packed.vertices[v * 4 + 1] - cy, packed.vertices[v * 4 + 2] - cz);
+      assert.ok(d <= r * (1 + 1e-6) + 1e-9, 'inside its bound');
+    }
+  });
+  // Each prototype's run of the list as long as it has instances, one after
+  // the next.
+  const runs = new Array(P).fill(0);
+  for (const k of packed.prototypeOf) { assert.ok(k < P); runs[k]++; }
+  runs.forEach((n, k) => assert.equal((k + 1 < P ? packed.runStart[k + 1] : library.instances.length) - packed.runStart[k], n));
   // The moss's three levels: each drawn from where the one before stops.
   const bands = library.prototypes.filter(p => p.name.startsWith('tuft')).map(p => [Number(p.name.slice(5)), p.near, p.far]);
   for (const [level, near, far] of bands) {
