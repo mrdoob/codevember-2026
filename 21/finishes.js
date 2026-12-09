@@ -211,19 +211,22 @@ function surfaceOf({ P, N, kind, dPdx, dPdy, u }) {
   // plating's crystals, the metal's own), seen close; further, finer than a
   // pixel, a little more roughness instead.
   // (Each worked out only where a pixel can see it: the finer, only close.)
+  // (Faint, a third of a degree at most: any more, and a mirror finish
+  // turned to a gradient in the studio showed it as blotches, a dirty
+  // camouflage, not metal.)
   const seen = (near, far, size = footprint) => float(1).sub(smoothstep(near, far, size));
   const peelFootprint = footprint.mul(u.peelScale);
   const peelSeen = seen(.1, .3, peelFootprint), finerSeen = seen(.03, .08, peelFootprint), grainSeen = seen(.008, .025);
   const peel = Fn(() => {
     const sum = vec3(0).toVar();
     If(peelSeen.greaterThan(0), () => {
-      sum.addAssign(mx_noise_vec3(P.mul(u.peelScale.mul(.9)).add(seed.add(31))).mul(.018).mul(peelSeen));
+      sum.addAssign(mx_noise_vec3(P.mul(u.peelScale.mul(.9)).add(seed.add(31))).mul(.006).mul(peelSeen));
       If(finerSeen.greaterThan(0), () => {
-        sum.addAssign(mx_noise_vec3(P.mul(u.peelScale.mul(3.5)).add(seed.add(37))).mul(.008).mul(finerSeen));
+        sum.addAssign(mx_noise_vec3(P.mul(u.peelScale.mul(3.5)).add(seed.add(37))).mul(.0027).mul(finerSeen));
       });
     });
     If(grainSeen.greaterThan(0), () => {
-      sum.addAssign(mx_noise_vec3(P.mul(16).add(seed.add(41))).mul(.014).mul(grainSeen));
+      sum.addAssign(mx_noise_vec3(P.mul(16).add(seed.add(41))).mul(.0047).mul(grainSeen));
     });
     return sum.mul(u.peel).mul(u.detail);
   })();
