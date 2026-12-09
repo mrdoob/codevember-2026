@@ -175,17 +175,32 @@ export async function startExperiment() {
     const length = Math.max(s.length(), .25 * across);
     return s.lengthSq() > 1e-6 ? s.normalize().divideScalar(length) : new Vector2(0, 0);
   }
+  // Taking hold of a part (`along`: where, m along the axis in the pair's
+  // frame) and letting go, at `now` (ms): the pointer's clock, or a
+  // recording's (scripts/capture-video.js, its hand pulling with
+  // screw.drag).
   let held = null;
+  function hold(part, along, now = performance.now()) {
+    controls.enabled = false;
+    held = { part, along };
+    screw.grab(part, now);
+    idleSince = Infinity;
+  }
+  function letGo(now = performance.now()) {
+    if (!held) return;
+    screw.release(now);
+    held = null;
+    controls.enabled = true;
+    idleSince = performance.now();
+  }
   canvas.addEventListener('pointerdown', e => {
     soundscape.start();
     if (held || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const hit = pick(e.clientX, e.clientY);
     if (!hit) return;
-    controls.enabled = false;
     canvas.setPointerCapture(e.pointerId);
-    held = { id: e.pointerId, x: e.clientX, y: e.clientY, part: hit.part, along: hit.along };
-    screw.grab(hit.part);
-    idleSince = Infinity;
+    hold(hit.part, hit.along);
+    Object.assign(held, { id: e.pointerId, x: e.clientX, y: e.clientY });
     canvas.style.cursor = 'grabbing';
   }, { capture: true });
   canvas.addEventListener('pointermove', e => {
@@ -198,10 +213,7 @@ export async function startExperiment() {
   });
   const letGoOf = e => {
     if (!held || e.pointerId !== held.id) return;
-    screw.release();
-    held = null;
-    controls.enabled = true;
-    idleSince = performance.now();
+    letGo();
     canvas.style.cursor = pick(e.clientX, e.clientY) ? 'grab' : '';
   };
   canvas.addEventListener('pointerup', letGoOf);
@@ -369,8 +381,14 @@ export async function startExperiment() {
     frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
     return bodies.some((body, i) => frustum.intersectsSphere(sphere.set(assembly.localToWorld(offset.copy(body.p)), i ? .016 : top / 2 + .008)));
   }
+  // The next pair's finishes (and dye, `draw`) and its nut's place (m), if
+  // a recording chose them (`upcoming`); else at random.
+  let upcoming = null;
   function newPair() {
-    actions.shuffle();
+    const chosen = upcoming;
+    upcoming = null;
+    if (chosen) { draw = chosen.draw ?? draw + 1; Object.assign(finishes, { bolt: chosen.bolt, nut: chosen.nut }); setFinishes(); }
+    else actions.shuffle();
     // Another length, now and then (out of view, the shank built anew).
     const next = pinned ?? LENGTHS[Math.floor(Math.random() * LENGTHS.length)];
     if (next !== length) {
@@ -381,9 +399,7 @@ export async function startExperiment() {
       top = (SPEC.k + length) * MM; mass = boltMass(length); middle = boltMiddle(length);
       bodies[0].middle.y = middle;
     }
-    screw.reset(startOn(length, Math.random()), top - 1 * MM);
-    slide = balanced(screw.position);
-    for (const body of bodies) { body.part.position.set(0, 0, 0); body.part.rotation.set(0, 0, 0); }
+    assemble(chosen?.height ?? startOn(length, Math.random()));
     // The pair as the last was in the room; the view, going round to its
     // new side, handed to its spring (what it has left, how fast it goes).
     const k = LEAD * phaseTime;
@@ -397,6 +413,23 @@ export async function startExperiment() {
     swingAxis.copy(sight).addScaledVector(across, Math.random() < .5 ? .7 : -.7).normalize();
     swing = (Math.random() < .5 ? -1 : 1) * (30 + Math.random() * 10) * Math.PI / 180;
     phase = 'arriving'; phaseTime = 0;
+  }
+  // The pair put together, still, the nut at `y` (m from the head's end),
+  // where it balances.
+  function assemble(y) {
+    screw.reset(y, top - 1 * MM);
+    slide = balanced(screw.position);
+    for (const body of bodies) { body.part.position.set(0, 0, 0); body.part.rotation.set(0, 0, 0); }
+  }
+  // For a recording: a pair in the given finishes (and dye, `draw`),
+  // together and in its place, the nut still at `height` (m), the float's
+  // clock at `time` (s).
+  function stage({ bolt: b, nut: n, height: y, draw: d = draw, time = clock }) {
+    held = null; controls.enabled = true;
+    draw = d; Object.assign(finishes, { bolt: b, nut: n }); setFinishes();
+    assemble(y); nutAt = slide + screw.position;
+    phase = 'together'; phaseTime = 0; rise = 0; orbit.by = orbit.done = 0;
+    clock = time; place(0);
   }
 
   // ---- Each frame ----
@@ -472,7 +505,9 @@ export async function startExperiment() {
     renderer, scene, camera, controls, settings, post, soundscape, metrics, displayOutput, screw, parts, finishes, nut, boltGroup, assembly, background, orbit, newPair,
     get length() { return length; },
     get phase() { return phase; },
-    advance, render, resize, place, setFinishes, actions, pick,
+    advance, render, resize, place, setFinishes, actions, pick, hold, letGo, stage,
+    get held() { return held; },
+    get upcoming() { return upcoming; }, set upcoming(next) { upcoming = next; },
     get driven() { return driven; }, set driven(value) { driven = !!value; last = 0; },
     gui: panel.gui, ready: false,
     inspect() { return { fps: metrics.fps, frameMs: metrics.frameMs, viewport: [innerWidth, innerHeight], pixelRatio: renderer.getPixelRatio(), position: screw.position, finishes: { ...finishes }, adapter: renderer.backend.device.adapterInfo }; }

@@ -157,6 +157,11 @@ class BoltSound extends AudioWorkletProcessor {
     this.roll = { low: 0, band: 0, grain: 0, untilBump: 0 };
     this.out = [0, 0];
     this.port.onmessage = e => this.message(e.data);
+    // Messages given beforehand, each at its sample (`frame`): a recording's,
+    // rendered offline (scripts/render-audio.js), where posting them as it
+    // played would land them late or early.
+    this.schedule = options?.processorOptions?.schedule ?? [];
+    this.scheduled = 0;
   }
   message(m) {
     if (m.type === 'metals') {
@@ -206,6 +211,8 @@ class BoltSound extends AudioWorkletProcessor {
   }
   process(inputs, outputs, parameters) {
     const out = outputs[0], left = out[0], right = out[1] ?? out[0], n = left.length;
+    const now = globalThis.currentFrame ?? 0;
+    while (this.scheduled < this.schedule.length && this.schedule[this.scheduled].frame < now + n) this.message(this.schedule[this.scheduled++]);
     const speed = parameters.speed[0], load = parameters.load[0], v = Math.abs(speed);
     const { nut, bolt } = this.parts, r = this.random, rate = this.rate;
     // Seated: the joint clamps the two, the bolt ringing a third as long,
