@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#030303">
+<title>Codevember 2026 / 21 / Bolt</title>
+<meta name="description" content="A procedural hex bolt and nut floating in a photographic studio, in random metal finishes. Pull the nut or the bolt along the thread and both spin; unscrew it and a new pair floats in, in WebGPU.">
+<link rel="canonical" href="https://mrdoob.github.io/codevember-2026/21/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Codevember 2026">
+<meta property="og:title" content="Codevember 2026 / 21 / Bolt">
+<meta property="og:description" content="A procedural hex bolt and nut in random metal finishes. Pull the nut along the thread and both spin.">
+<meta property="og:url" content="https://mrdoob.github.io/codevember-2026/21/">
+<meta property="og:image" content="https://mrdoob.github.io/codevember-2026/21/preview.webp">
+<meta property="og:image:width" content="800"><meta property="og:image:height" content="800">
+<meta property="og:image:alt" content="A polished stainless hex bolt with a brass nut on its thread, floating at a tilt, lit by studio softboxes and orange lights against a dark, out-of-focus studio.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@mrdoob">
+<meta name="twitter:title" content="Codevember 2026 / 21 / Bolt"><meta name="twitter:image" content="https://mrdoob.github.io/codevember-2026/21/preview.webp">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
+  <script type="importmap">{"imports":{
+    "three":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@8407ba10221c0d78b7bfe3b76e93334447bd4dd0/build/three.webgpu.js",
+    "three/webgpu":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@8407ba10221c0d78b7bfe3b76e93334447bd4dd0/build/three.webgpu.js",
+    "three/tsl":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@8407ba10221c0d78b7bfe3b76e93334447bd4dd0/build/three.tsl.js",
+    "three/addons/":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@8407ba10221c0d78b7bfe3b76e93334447bd4dd0/examples/jsm/"
+  }}</script>
+</head><body>
+<main><canvas tabindex="0" aria-label="A hex bolt and a nut floating at a tilt in a photographic studio, the view turning slowly round it. Drag the nut or the bolt along the bolt to run the nut along the thread, both spinning; drag elsewhere to turn the view, the wheel to come nearer. N changes the metals, Space stops the turntable, M toggles sound, H hides controls."></canvas></main>
+<header><a href="../">CODEVEMBER 2026</a> / 21 / BOLT</header>
+<p id="controls"><span class="keys"><b>Drag</b> to unscrew · elsewhere to turn · <b>Wheel</b> zoom<br><b>N</b> new metals · <b>Space</b> turntable · <b>M</b> sound · <b>H</b> hide</span><span class="touch"><b>Drag</b> to unscrew · elsewhere to turn<br><b>Tap</b> the name for new metals</span></p>
+<button id="finish" type="button" title="New metals (N)"></button>
+<div id="status" role="status"><span class="text">Rolling the thread…</span><span class="line" aria-hidden="true"><span></span></span></div>
+<script type="module" src="bootstrap.js"></script></body></html>
