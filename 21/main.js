@@ -14,8 +14,10 @@ const params = new URLSearchParams(location.search);
 const nextFrame = () => new Promise(requestAnimationFrame);
 const smooth = x => { const f = Math.min(1, Math.max(0, x)); return f * f * (3 - 2 * f); };
 // A macro lens's narrow view: 20° tall, and in narrow windows at least 26°
-// across, for the pair lies mostly across the picture.
-const fovFor = aspect => aspect >= 1.3 ? 20 : 2 * Math.atan(Math.tan(10 * Math.PI / 180) * 1.3 / aspect) * 180 / Math.PI;
+// across, for the pair lies mostly across the picture; in portrait, as tall
+// as in a square window (kept 26° across, a phone's view stood back so far
+// the pair was small in the middle of it).
+const fovFor = aspect => aspect >= 1.3 ? 20 : 2 * Math.atan(Math.tan(10 * Math.PI / 180) * 1.3 / Math.max(1, aspect)) * 180 / Math.PI;
 // The bolts' lengths (mm, from under the head to the end): ISO 4017's for
 // M16, up to 50.
 const LENGTHS = [35, 40, 45, 50];
@@ -235,8 +237,9 @@ export async function startExperiment() {
     const next = markingOf(finishes.bolt);
     if (next.join() !== marking.join()) { marking = next; const old = head.geometry; head.geometry = buildHead(SPEC, { marking }); old.dispose(); }
     soundscape.setMetals({ bolt: FINISHES[finishes.bolt].metal, nut: FINISHES[finishes.nut].metal });
-    const { bolt: b, nut: n } = finishes;
-    label.textContent = b === n ? b : `${n} nut, ${b} bolt`;
+    // (Two finishes, in two parts: a narrow screen breaks it at the comma.)
+    const { bolt: b, nut: n } = finishes, part = text => Object.assign(document.createElement('span'), { textContent: text });
+    label.replaceChildren(...(b === n ? [b] : [part(`${n} nut,`), ' ', part(`${b} bolt`)]));
   }
   const actions = {
     sound: on => soundscape.setEnabled(on), resolution: resize, finish: setFinishes,

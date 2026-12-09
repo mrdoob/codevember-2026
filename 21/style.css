@@ -4,10 +4,12 @@
 :root{--label:#e8e8e6b8}
 #status{position:fixed;right:28px;bottom:22px;max-width:calc(100vw - 56px);margin:0;font-size:10px;letter-spacing:.1em;text-transform:uppercase;text-align:right;color:var(--label);pointer-events:none}
 /* The progress line under the loading text: a faint track, filled from the
-   left (--progress, 0 to 1). */
-.line{display:block;width:200px;max-width:100%;height:1px;margin:7px 0 0 auto;background:#ece6d226}
+   left (--progress, 0 to 1), across the middle of a line of its own, so the
+   two lines stand level with the controls'. */
+.line{display:block;width:200px;max-width:100%;height:1px;margin:calc(.75em - .5px) 0 calc(.75em - .5px) auto;background:#ece6d226}
 .line span{display:block;height:100%;background:var(--label);transform-origin:left;transform:scaleX(var(--progress,0));transition:transform .2s linear}
-@media(max-width:640px){#status{bottom:58px;left:28px}}
+/* On a phone, where the finish's name will be, beside the controls. */
+@media(max-width:650px){#status{right:18px;bottom:18px;max-width:max(140px,calc(100vw - 140px));font-size:9px;letter-spacing:.06em}}
 .ui-hidden header,.ui-hidden .lil-gui,.ui-hidden #controls{display:none}
 #controls{position:fixed;left:28px;bottom:22px;margin:0;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--label);pointer-events:none}
 #controls b{font-weight:700}
@@ -21,10 +23,15 @@
 .lil-gui.root>.title{font-weight:400;letter-spacing:.16em}
 .lil-gui.root.closed{--title-text-color:var(--label)}
 .lil-gui.root .title::before{position:static;padding-right:2px}
-@media(max-width:650px){header,.lil-gui.root>.title{letter-spacing:.08em}header{left:18px;top:20px;font-size:9px;letter-spacing:.08em}.lil-gui.root{right:16px;top:52px}#controls{left:18px;bottom:18px;font-size:9px;letter-spacing:.06em}#status{left:18px}}
-/* The finish's name, bottom right: click (or N) for another. */
-#finish{position:fixed;right:28px;bottom:22px;margin:0;padding:0;border:0;background:none;font:inherit;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--label);cursor:pointer}
+/* On a phone, the settings up on the header's line, at the right, over the
+   finish's name, in the header's size. */
+@media(max-width:650px){header,.lil-gui.root>.title{letter-spacing:.08em}header{left:18px;top:20px;font-size:9px;letter-spacing:.08em}.lil-gui.root{right:18px;top:9px}.lil-gui.root>.title{font-size:9px}.lil-gui.root.closed>.title{text-align:right;padding-right:0}#controls{left:18px;bottom:18px;font-size:9px;letter-spacing:.06em}}
+/* The finish's name, bottom right: click (or N) for another. Two finishes
+   break at the comma, if they must. */
+#finish{position:fixed;right:28px;bottom:22px;margin:0;padding:0;border:0;background:none;font:inherit;font-size:10px;letter-spacing:.1em;text-align:right;text-transform:uppercase;color:var(--label);cursor:pointer}
+#finish span{white-space:nowrap}
 #finish:hover{color:#fff}
 #status:not([hidden])~#finish,#status:not([hidden]){z-index:1}
 .ui-hidden #finish{display:none}
-@media(max-width:650px){#finish{right:18px;bottom:62px;font-size:9px}}
+/* On a phone, beside the controls, two lines if it doesn't fit. */
+@media(max-width:650px){#finish{right:18px;bottom:18px;max-width:max(140px,calc(100vw - 140px));font-size:9px;letter-spacing:.06em}}
