@@ -259,7 +259,6 @@ export async function startExperiment() {
     if (e.code === 'KeyN') actions.shuffle();
     else if (e.code === 'KeyH') document.body.classList.toggle('ui-hidden');
     else if (e.code === 'KeyM') { settings.sound = !settings.sound; soundscape.setEnabled(settings.sound); }
-    else if (e.code === 'Space') { e.preventDefault(); settings.turntable = !settings.turntable; }
   });
   let last = 0;
   document.addEventListener('visibilitychange', () => { last = 0; samples = []; if (document.hidden) soundscape.suspend(); else soundscape.resume(); });
