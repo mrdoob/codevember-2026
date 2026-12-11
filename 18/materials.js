@@ -4,7 +4,7 @@ import {
   positionWorld, positionView, normalViewGeometry, normalWorldGeometry, attribute, mx_cell_noise_float,
   normalView, positionViewDirection, positionWorldDirection, cameraWorldMatrix, cameraViewMatrix, roughness, clearcoatRoughness, clearcoatNormalView, pmremTexture, reflectVector, cubeTexture,
   textureSize, screenCoordinate, interleavedGradientNoise, cameraProjectionMatrix,
-  modelViewMatrix, positionLocal, screenSize, varying
+  modelViewMatrix, positionLocal, screenSize, varying, materialColor
 } from 'three/tsl';
 import { derived, LABYRINTH } from './cathedral.js';
 import { noise } from './noise-volume.js';
@@ -260,6 +260,21 @@ export function createStone() {
   const slope = t.mul(t.oneMinus()).mul(6 * .0015 / ARRIS).mul(sharp(.016)).mul(leafed.oneMinus());
   const tilt = cameraViewMatrix.mul(vec4(away.sub(nWorld.mul(nWorld.dot(away))).mul(slope), 0)).xyz;
   material.normalNode = bump(height).sub(tilt).normalize();
+  return material;
+}
+
+// The stone as the floor's mirror draws it (main.js): its mean colour, with
+// the gilding and the blue of the vaults laid flat over it, and none of the
+// blocks, the stains or the relief. The floor blurs its reflection past
+// telling them, and the stone's own nodes were 10 ms of a 64 ms frame there.
+export function createPlainStone() {
+  const material = new MeshStandardNodeMaterial({ color: stoneAlbedo(0, new Color()), roughness: .85 });
+  material.name = 'Limestone, plain';
+  const paint = attribute('paint', 'float');
+  const gilt = step(.5, paint).mul(step(paint, 1.5)), blue = step(1.5, paint).mul(step(paint, 2.5));
+  material.colorNode = mix(mix(materialColor, vec3(.016, .032, .15), blue), vec3(.94, .67, .27), gilt);
+  material.metalnessNode = gilt;
+  material.roughnessNode = mix(float(.85), float(.38), gilt);
   return material;
 }
 

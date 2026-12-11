@@ -1,7 +1,7 @@
 import { Box3, Color, CubeCamera, CubeRenderTarget, DoubleSide, FrontSide, HalfFloatType, Mesh, MeshBasicNodeMaterial, NoToneMapping, PerspectiveCamera, PMREMGenerator, Scene, Vector3 } from 'three/webgpu';
 import { createDisplayOutput, createDisplayRenderer } from './display-output.js';
 import { buildCathedral, pendulumAnchor, crossingAnchor, derived, NAVE, M, BOUNDS } from './cathedral.js';
-import { createStone, createFloor, createGlass, stainedGlass, createOak, createBrass, glassGlow, probe, crossingProbe, withProbe, floorReflection, weathering, stoneAlbedo, grisailleGlass } from './materials.js';
+import { createStone, createPlainStone, createFloor, createGlass, stainedGlass, createOak, createBrass, glassGlow, probe, crossingProbe, withProbe, floorReflection, weathering, stoneAlbedo, grisailleGlass } from './materials.js';
 import { reflector } from 'three/tsl';
 import { bakeNoiseVolume } from './noise-volume.js';
 import { createPendulum, CROSSING_SWING, loopTiming } from './pendulum.js';
@@ -75,15 +75,21 @@ export async function startExperiment() {
   // floor in its own material but reads none of its light: there the mirror
   // would render the nave for nothing (it tripled the frame's time). False
   // leaves the update due, for the lit pass that follows.
-  const mirror = reflection.reflector, mirrorUpdate = mirror.updateBefore.bind(mirror);
+  // The mirror draws the stone plain (`plainStone`, materials.js): the
+  // meshes wearing the stone change into it for the mirror's render alone.
+  const mirror = reflection.reflector, mirrorUpdate = mirror.updateBefore.bind(mirror), stones = [];
   mirror.updateBefore = frame => {
     if (settings.reflections === false) return undefined;
-    return frame.renderer.getMRT() === null ? mirrorUpdate(frame) : false;
+    if (frame.renderer.getMRT() !== null) return false;
+    for (const mesh of stones) if (mesh.material === materials.stone) mesh.material = materials.plainStone;
+    const result = mirrorUpdate(frame);
+    for (const mesh of stones) if (mesh.material === materials.plainStone) mesh.material = materials.stone;
+    return result;
   };
   // The sky (sky.js), drawn into a cube map: the bake's daylight, and what
   // the glass glows with.
   const sky = createSky(renderer, settings);
-  const materials = { stone: createStone(), floor: createFloor(anchor, reflection), plainFloor: createFloor(anchor), glass: createGlass(glassGlow, sky.texture), planks: createOak('x'), panels: createOak('y'), brass };
+  const materials = { stone: createStone(), plainStone: createPlainStone(), floor: createFloor(anchor, reflection), plainFloor: createFloor(anchor), glass: createGlass(glassGlow, sky.texture), planks: createOak('x'), panels: createOak('y'), brass };
   const add = (geometry, material, name) => {
     const mesh = new Mesh(geometry, material);
     mesh.name = name;
@@ -109,6 +115,7 @@ export async function startExperiment() {
   const furnishings = createFurnishings({ stone: materials.stone, brass, oak: materials.planks, oakPanels: materials.panels });
   scene.add(furnishings.group);
   baked.push(...furnishings.baked);
+  scene.traverse(object => { if (object.material === materials.stone) stones.push(object); });
   // The bake's probes fill the building from the floor to just over the
   // vaults. Its light meets the stone, the floor and the wood, the chairs'
   // rush and the organ's pipes, not what is too fine for its voxels (the
@@ -227,8 +234,8 @@ export async function startExperiment() {
     };
   }
   const building = new Box3(new Vector3(...BOUNDS.min), new Vector3(...BOUNDS.max));
-  for (const material of [materials.stone, materials.floor, materials.plainFloor, materials.planks, materials.panels]) material.lightMapNode = bake.node;
-  for (const material of [materials.stone, materials.planks, materials.panels]) withProbe(material);
+  for (const material of [materials.stone, materials.plainStone, materials.floor, materials.plainFloor, materials.planks, materials.panels]) material.lightMapNode = bake.node;
+  for (const material of [materials.stone, materials.plainStone, materials.planks, materials.panels]) withProbe(material);
   // The baked light alone (&view=light, or the panel): the baked surfaces
   // drawn grey, lit by nothing else, to watch the probes take their light.
   const bakedView = {
@@ -290,7 +297,7 @@ export async function startExperiment() {
   async function startBake() {
     showStatus('Tracing the light…', 0);
     weathering.value = settings.weathering;
-    stoneAlbedo(settings.weathering, materials.stone.color);
+    for (const material of [materials.stone, materials.plainStone]) stoneAlbedo(settings.weathering, material.color);
     for (const material of [materials.floor, materials.plainFloor]) material.color.setRGB(.38, .37, .35).lerp(new Color(.2, .2, .19), settings.weathering);
     // The glass only changes with the grisaille.
     const measured = Promise.all([sky.update(), measuredGrisaille === settings.grisaille ? throughGlass : tint.measureGlass(renderer)]);
