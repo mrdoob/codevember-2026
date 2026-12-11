@@ -690,20 +690,21 @@ export function createSteel() {
   return material;
 }
 
-// Polished chrome: a mirror of the reflection probe (main.js), box-projected
-// as the other materials' reflections are (below), with chrome's
-// reflectance (F0 about 0.55, faintly blue) rising to white at grazing
-// angles by Schlick's Fresnel. The box's floor is the floor, so the slabs
-// under the ball line up in it; the piers and the furnishings, off the
-// box's faces, are a little out of place in a curved mirror.
-export function createChrome() {
+// Polished chrome: a mirror of a reflection probe (main.js; the nave's
+// unless another is given), box-projected as the other materials'
+// reflections are (below), with chrome's reflectance (F0 about 0.55,
+// faintly blue) rising to white at grazing angles by Schlick's Fresnel. The
+// box's floor is the floor, so the slabs under the ball line up in it; the
+// piers and the furnishings, off the box's faces, are a little out of place
+// in a curved mirror.
+export function createChrome(source = probe) {
   const material = new MeshBasicNodeMaterial();
   material.name = 'Chrome';
   const F0 = vec3(.55, .556, .565);
   const cosine = normalView.dot(positionViewDirection).clamp();
   const fresnel = F0.add(vec3(1).sub(F0).mul(cosine.oneMinus().pow(5)));
   // Built when the material is: the probe's texture is set after it is made.
-  material.colorNode = Fn(() => pmremTexture(probe.texture, boxProjected(reflectVector), float(0)).rgb.mul(fresnel))();
+  material.colorNode = Fn(() => pmremTexture(source.texture, boxProjected(reflectVector, source.centre, source.min, source.max), float(0)).rgb.mul(fresnel))();
   // Only the mirror: a basic material would also mix in scene.environment.
   material.setupEnvironment = () => null;
   return material;
@@ -716,19 +717,23 @@ export function createChrome() {
 // a cube map of the nave (main.js), prefiltered by roughness — box-projected
 // onto the inside of the building so reflections line up with its walls
 // instead of hanging at infinity.
-export const probe = { centre: uniform(new Vector3()), min: uniform(new Vector3()), max: uniform(new Vector3()), intensity: uniform(0), texture: null };
-const boxProjected = Fn(([direction]) => {
+// A probe: where it was taken from, its box, how bright its reflections are
+// (the baked materials') and its prefiltered cube map. `probe` is the
+// nave's; `crossingProbe` the crossing's, for the ball that hangs there.
+const reflectionProbe = () => ({ centre: uniform(new Vector3()), min: uniform(new Vector3()), max: uniform(new Vector3()), intensity: uniform(0), texture: null });
+export const probe = reflectionProbe(), crossingProbe = reflectionProbe();
+const boxProjected = Fn(([direction, centre, lo, hi]) => {
   const p = positionWorld;
-  const far = probe.max.sub(p).div(direction).max(probe.min.sub(p).div(direction));
+  const far = hi.sub(p).div(direction).max(lo.sub(p).div(direction));
   const t = min(min(far.x, far.y), far.z).max(0);
-  return p.add(direction.mul(t)).sub(probe.centre);
+  return p.add(direction.mul(t)).sub(centre);
 });
 class ProbeReflectionNode extends LightingNode {
   static get type() { return 'ProbeReflectionNode'; }
   setup(builder) {
     const radiance = (rough, normal) => {
       const direction = mix(positionViewDirection.negate().reflect(normal), normal, rough.pow(4)).normalize().transformDirection(cameraWorldMatrix);
-      return pmremTexture(probe.texture, boxProjected(direction), rough).rgb.mul(probe.intensity);
+      return pmremTexture(probe.texture, boxProjected(direction, probe.centre, probe.min, probe.max), rough).rgb.mul(probe.intensity);
     };
     builder.context.radiance.addAssign(radiance(roughness, normalView));
     const clearcoat = builder.context.lightingModel.clearcoatRadiance;

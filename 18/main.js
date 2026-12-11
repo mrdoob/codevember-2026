@@ -1,7 +1,7 @@
 import { Box3, Color, CubeCamera, CubeRenderTarget, DoubleSide, FrontSide, HalfFloatType, Mesh, MeshBasicNodeMaterial, NoToneMapping, PerspectiveCamera, PMREMGenerator, Scene, Vector3 } from 'three/webgpu';
 import { createDisplayOutput, createDisplayRenderer } from './display-output.js';
 import { buildCathedral, pendulumAnchor, crossingAnchor, derived, NAVE, M, BOUNDS } from './cathedral.js';
-import { createStone, createFloor, createGlass, stainedGlass, createOak, createBrass, glassGlow, probe, withProbe, floorReflection, weathering, stoneAlbedo, grisailleGlass } from './materials.js';
+import { createStone, createFloor, createGlass, stainedGlass, createOak, createBrass, glassGlow, probe, crossingProbe, withProbe, floorReflection, weathering, stoneAlbedo, grisailleGlass } from './materials.js';
 import { reflector } from 'three/tsl';
 import { bakeNoiseVolume } from './noise-volume.js';
 import { createPendulum, CROSSING_SWING, loopTiming } from './pendulum.js';
@@ -131,37 +131,45 @@ export async function startExperiment() {
   // Two: over the labyrinth in the nave, and in the crossing between the
   // transepts' portals, a quarter of a swing ahead of the first.
   const pendulum = createPendulum(anchor, settings);
-  const crossing = createPendulum(crossingAnchor(), settings, CROSSING_SWING);
+  const crossing = createPendulum(crossingAnchor(), settings, CROSSING_SWING, crossingProbe);
   const pendulums = [pendulum, crossing];
   const balls = pendulums.map(({ ball }) => ball.position);
   for (const { group } of pendulums) scene.add(group);
   const triangles = scene.children.concat(furnishings.group.children).reduce((sum, o) => sum + (o.isMesh && !o.isInstancedMesh ? o.geometry.index.count / 3 : 0), 0);
 
-  // The reflection probe: a cube map of the baked nave from the middle of
-  // the floor, prefiltered by roughness, box-projected onto the building's
-  // inside (materials.js). Recaptured whenever a bake finishes. Objects the
-  // bake does not light (glass, brass) also take their ambient light from
-  // it, and the pendulum's ball mirrors it.
-  const probeTarget = new CubeRenderTarget(256, { type: HalfFloatType });
-  const probeCamera = new CubeCamera(.1, 140, probeTarget);
-  probeCamera.position.set(0, 3, derived.centre(NAVE.pendulumBay));
-  // The box is the nave with its aisles, where the reflections matter most.
+  // The reflection probes: cube maps of the baked building, prefiltered by
+  // roughness, box-projected onto its inside (materials.js). Taken again
+  // whenever a bake finishes. The nave's, from the middle of its floor:
+  // the baked materials take their reflections from it, the objects the bake
+  // does not light (glass, brass) their ambient light too, and the nave's
+  // ball mirrors it. Its box is the nave with its aisles, where the
+  // reflections matter most. The crossing's is for the ball that hangs there
+  // alone: seen from the nave's, 30 m off, the floor under that ball is a
+  // texel or two at a grazing angle, and its lower half came out black. Its
+  // box runs the building's length and the transept's.
   const pmrem = new PMREMGenerator(renderer);
-  const prefiltered = pmrem.fromCubemap(probeTarget.texture);
-  probe.texture = prefiltered.texture;
-  probe.centre.value.copy(probeCamera.position);
-  probe.min.value.set(-derived.outerFace, 0, derived.z0);
-  probe.max.value.set(derived.outerFace, derived.crown, derived.z1 + 2 * M);
+  const reflectionProbe = (source, from, lo, hi) => {
+    const target = new CubeRenderTarget(256, { type: HalfFloatType }), cube = new CubeCamera(.1, 140, target);
+    cube.position.copy(from);
+    const prefiltered = pmrem.fromCubemap(target.texture);
+    source.texture = prefiltered.texture;
+    source.centre.value.copy(from); source.min.value.copy(lo); source.max.value.copy(hi);
+    return { target, cube, prefiltered };
+  };
+  const probes = [
+    reflectionProbe(probe, new Vector3(0, 3, derived.centre(NAVE.pendulumBay)), new Vector3(-derived.outerFace, 0, derived.z0), new Vector3(derived.outerFace, derived.crown, derived.z1 + 2 * M)),
+    reflectionProbe(crossingProbe, new Vector3(0, 3, M), new Vector3(-4 * M + NAVE.outerWall / 2, 0, derived.z0), new Vector3(4 * M - NAVE.outerWall / 2, derived.crown, derived.choirEnd + M))
+  ];
   probe.intensity.value = settings.probe;
-  scene.environment = prefiltered.texture;
+  scene.environment = probe.texture;
   function captureProbe() {
     const viewing = settings.bakedLight;
     settings.bakedLight = false; showBakedLight();
     for (const { group } of pendulums) group.visible = false;
-    plainFloor(() => probeCamera.update(renderer, scene));
+    plainFloor(() => { for (const { cube } of probes) cube.update(renderer, scene); });
     for (const { group } of pendulums) group.visible = true;
     settings.bakedLight = viewing; showBakedLight();
-    pmrem.fromCubemap(probeTarget.texture, prefiltered);
+    for (const { target, prefiltered } of probes) pmrem.fromCubemap(target.texture, prefiltered);
   }
 
   // The bake (probebake.js) feeds the diffuse light of the stone, floor,

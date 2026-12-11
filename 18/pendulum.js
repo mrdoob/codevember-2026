@@ -100,14 +100,15 @@ export function bobPosition(anchor, length, theta, plane, target = new Vector3()
 // length of it shone white from the vault to the ball.
 const WIRE_RADIUS = .004;
 
-// The bob: a polished chrome ball on a steel wire, mirroring the nave as it
-// swings: the reflection probe, box-projected from wherever the ball is
-// (materials.js), so it shows the building sliding past. `azimuth`: the
-// direction it first swings in, from x; `clear`: its room; `delay`: how far
-// ahead in its swing it runs (two side by side would swing in step).
-export function createPendulum(anchor, settings, { azimuth = Math.PI / 2, clear = NAVE_CLEAR, delay = 0 } = {}) {
+// The bob: a polished chrome ball on a steel wire, mirroring the building as
+// it swings: a reflection probe (`mirrored`; the nave's unless given),
+// box-projected from wherever the ball is (materials.js), so it shows the
+// building sliding past. `azimuth`: the direction it first swings in, from
+// x; `clear`: its room; `delay`: how far ahead in its swing it runs (two
+// side by side would swing in step).
+export function createPendulum(anchor, settings, { azimuth = Math.PI / 2, clear = NAVE_CLEAR, delay = 0 } = {}, mirrored) {
   const group = new Group();
-  const ball = new Mesh(new SphereGeometry(1, 128, 96), createChrome());
+  const ball = new Mesh(new SphereGeometry(1, 128, 96), createChrome(mirrored));
   ball.name = 'Pendulum ball';
   const steel = thinLine(createSteel(), { radius: WIRE_RADIUS, dull: .6 });
   const wire = new Mesh(new CylinderGeometry(WIRE_RADIUS, WIRE_RADIUS, 1, 8, 1, true), steel);
