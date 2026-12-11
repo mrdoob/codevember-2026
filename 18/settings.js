@@ -10,7 +10,7 @@ export function createSettings() {
     daylight: 1, sun: 1, sunElevation: 24, sunAzimuth: 189,
     weathering: 1, grisaille: .7, glass: 1, sunShadowSize: 8192,
     // GTAO, and the view of the baked light alone (&view=light)
-    ao: true, aoRadius: 1.5, aoScale: 1.5, aoSamples: 16, aoResolution: .5, bakedLight: false,
+    ao: true, aoRadius: 1.5, aoScale: 1.5, aoSamples: 8, aoResolution: .5, bakedLight: false,
     bakeRays: 512,
     reflections: true, reflectionScale: 1, probe: 1,
     // The camera's exposure (EV100), and the grade
