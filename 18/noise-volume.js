@@ -1,4 +1,4 @@
-import { Storage3DTexture, RepeatWrapping, LinearFilter, UnsignedByteType } from 'three/webgpu';
+import { Storage3DTexture, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter, UnsignedByteType } from 'three/webgpu';
 import { Fn, Loop, float, uint, vec3, vec4, uvec3, hash, instanceIndex, textureStore, texture3D, min, abs, mix } from 'three/tsl';
 
 // A tileable 128³ RGBA noise volume, generated once on the GPU, that every
@@ -10,13 +10,19 @@ import { Fn, Loop, float, uint, vec3, vec4, uvec3, hash, instanceIndex, textureS
 //   b  cellular (Worley F1) with 12 cells per period: pits, shells, bubbles
 //   a  ridged fBm (1 − |2n − 1|), 5 octaves from 6: veins and cracks
 // Every octave's period divides the volume, so it wraps without seams.
+// It has mipmaps: a read from far off takes a level whose texels are about
+// the pixel's size, not texels scattered through all 8 MB of the finest,
+// which cost about half of what the stone's shading does. three does not
+// make a volume's mipmaps: bakeNoiseVolume() fills them.
 export const NOISE_SIZE = 128;
 export const noiseVolume = new Storage3DTexture(NOISE_SIZE, NOISE_SIZE, NOISE_SIZE);
 noiseVolume.name = 'Noise volume';
 noiseVolume.type = UnsignedByteType;
 noiseVolume.wrapS = noiseVolume.wrapT = noiseVolume.wrapR = RepeatWrapping;
-noiseVolume.minFilter = noiseVolume.magFilter = LinearFilter;
-noiseVolume.generateMipmaps = false;
+noiseVolume.minFilter = LinearMipmapLinearFilter;
+noiseVolume.magFilter = LinearFilter;
+noiseVolume.generateMipmaps = true;
+noiseVolume.mipmapsAutoUpdate = false;
 
 const lattice = (cell, period, seed) => {
   const c = cell.sub(cell.div(period).floor().mul(period)); // floored modulo: wraps −1 too
@@ -67,6 +73,27 @@ export function bakeNoiseVolume(renderer) {
     textureStore(noiseVolume, uvec3(x, y, z), value);
   })().compute(n * n * n).setName('Bake noise volume');
   renderer.compute(kernel);
+  // The mipmaps: each level the mean of the eight texels of the one before
+  // (one read between them), by way of a volume of its own, since a pass
+  // cannot read one level of a texture while it writes another.
+  const halves = [];
+  let source = noiseVolume;
+  for (let level = 1, m = n >> 1; m >= 1; level++, m >>= 1) {
+    const half = new Storage3DTexture(m, m, m), from = source;
+    half.name = `Noise volume, level ${level}`;
+    half.type = UnsignedByteType;
+    half.minFilter = half.magFilter = LinearFilter;
+    half.generateMipmaps = false;
+    const texel = () => {
+      const x = instanceIndex.mod(m), y = instanceIndex.div(m).mod(m), z = instanceIndex.div(m * m);
+      return { at: uvec3(x, y, z), uvw: vec3(float(x), float(y), float(z)).add(.5).div(m) };
+    };
+    renderer.compute(Fn(() => { const { at, uvw } = texel(); textureStore(half, at, texture3D(from, uvw).level(0)); })().compute(m * m * m).setName(`Halve noise volume to level ${level}`));
+    renderer.compute(Fn(() => { const { at, uvw } = texel(); textureStore(noiseVolume, at, texture3D(half, uvw).level(0)).setMipLevel(level); })().compute(m * m * m).setName(`Store noise volume level ${level}`));
+    halves.push(half);
+    source = half;
+  }
+  for (const half of halves) half.dispose();
 }
 
 // Samples the volume at a world position and scale (cells per metre / 4).

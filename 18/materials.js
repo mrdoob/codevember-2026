@@ -125,8 +125,8 @@ export function createStone() {
   const p = positionWorld, nWorld = normalWorldGeometry, n = nWorld.abs();
   const w = n.pow(vec3(8)), plan = w.y.div(w.x.add(w.y).add(w.z)).toVar();
   // The pixel's size on the surface; detail about `size` across fades out as
-  // the pixel grows past a quarter of it (the noise volume has no mipmaps to
-  // do it), or it sparkles.
+  // the pixel grows past a quarter of it, or it sparkles (the noise volume's
+  // mipmaps smooth the noise, not what is cut out of it at a threshold).
   const footprint = max(p.dFdx().length(), p.dFdy().length()).toVar();
   const sharp = size => below(size * .25, size * .6, footprint);
   // Upright faces are laid out in the nearer of the two upright projections
@@ -491,8 +491,8 @@ const voronoi = Fn(([pt]) => {
 // inside the window's outline the point is (`edge`, negative outside). The
 // glass draws it at its own surface; the sun (sky.js, createSunTint) at the
 // point its ray crosses the window, so the light on the floor is as sharp as
-// the glass. The noise is read at level 0 (the volume has no mipmaps), which
-// it may be inside a branch.
+// the glass. The noise is read at level 0, its finest, whatever the distance:
+// inside a branch there are no derivatives to choose a level by.
 export function stainedGlass(local, tag) {
   const hw = tag.x, spring = tag.y, rise = tag.z, sill = tag.w;
   const isRose = sill.lessThan(0);
