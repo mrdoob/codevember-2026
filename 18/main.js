@@ -9,7 +9,7 @@ import { createPostProcessing } from './post-processing.js';
 import { createViewer, TOUR_PERIOD } from './viewer.js';
 import { createSettings, createSettingsPanel } from './settings.js';
 import { createFurnishings } from './furnishings.js';
-import { createVertexBake, BAKE_SCALE } from './vertexbake.js';
+import { createProbeBake } from './probebake.js';
 import { createSoundscape } from './soundscape.js';
 import { createSky, createSunTint, sunDirection } from './sky.js';
 
@@ -18,9 +18,10 @@ const nextFrame = () => new Promise(requestAnimationFrame);
 const BAKED_GREY = .2;
 // How long the sun has to be still before the bake starts again, in ms.
 const BAKE_DELAY = 300;
-// How the light is made: the sun lit live, the bounce light baked into the
-// vertices (vertexbake.js; &edge= the longest edge in metres, &view=light to
-// watch it come in), GTAO darkening the corners (settings.ao).
+// How the light is made: the sun lit live, the bounce light baked into a
+// grid of light probes (probebake.js; &probes= their spacing and &voxel= the
+// voxels' size, in metres, &view=light to watch it come in), GTAO darkening
+// the corners (settings.ao).
 const params = new URLSearchParams(location.search);
 
 export async function startExperiment() {
@@ -34,16 +35,7 @@ export async function startExperiment() {
     if (progress !== null) statusLine.style.setProperty('--progress', progress);
   };
   if (!navigator.gpu) throw new Error('This experiment needs a WebGPU-capable browser.');
-  // The bake's BVH of the whole building (1.5 M triangles once subdivided,
-  // 32 bytes a vertex) is bound as one storage buffer of about 140 MB, past
-  // WebGPU's default limit of 128 MB: ask for what the adapter allows, up
-  // to 1 GB, and at least 256 MB.
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  const MB = 1024 ** 2, limit = name => Math.min(1024 * MB, adapter?.limits[name] ?? 0);
-  const requiredLimits = {};
-  for (const name of ['maxStorageBufferBindingSize', 'maxBufferSize']) if (limit(name) > 128 * MB) requiredLimits[name] = limit(name);
-  if (limit('maxStorageBufferBindingSize') < 256 * MB || limit('maxBufferSize') < 256 * MB) throw new Error('This experiment needs a GPU that allows 256 MB buffers.');
-  const renderer = await createDisplayRenderer({ canvas, antialias: false, powerPreference: 'high-performance', requiredLimits });
+  const renderer = await createDisplayRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const displayOutput = createDisplayOutput(renderer);
   window.addEventListener('pagehide', () => displayOutput.dispose(), { once: true });
   renderer.toneMapping = NoToneMapping;
@@ -79,8 +71,15 @@ export async function startExperiment() {
   reflection.target.position.y = -.002;
   reflection.target.name = 'Floor mirror';
   scene.add(reflection.target);
+  // Not for the pre-pass of normals (post-processing.js), which draws the
+  // floor in its own material but reads none of its light: there the mirror
+  // would render the nave for nothing (it tripled the frame's time). False
+  // leaves the update due, for the lit pass that follows.
   const mirror = reflection.reflector, mirrorUpdate = mirror.updateBefore.bind(mirror);
-  mirror.updateBefore = frame => settings.reflections ? mirrorUpdate(frame) : undefined;
+  mirror.updateBefore = frame => {
+    if (settings.reflections === false) return undefined;
+    return frame.renderer.getMRT() === null ? mirrorUpdate(frame) : false;
+  };
   // The sky (sky.js), drawn into a cube map: the bake's daylight, and what
   // the glass glows with.
   const sky = createSky(renderer, settings);
@@ -110,13 +109,22 @@ export async function startExperiment() {
   const furnishings = createFurnishings({ stone: materials.stone, brass, oak: materials.planks, oakPanels: materials.panels });
   scene.add(furnishings.group);
   baked.push(...furnishings.baked);
-  // The bake subdivides the meshes it lights, before anything else sees
-  // their geometry.
-  const bake = createVertexBake(renderer, {
-    scene, meshes: baked, stage, settings, maxEdge: +(params.get('edge') ?? 2), points: +(params.get('points') ?? 1), iterations: +(params.get('iterations') ?? 16), smooth: +(params.get('smooth') ?? .15),
+  // The bake's probes fill the building from the floor to just over the
+  // vaults. Its light meets the stone, the floor and the wood, the chairs'
+  // rush and the organ's pipes, not what is too fine for its voxels (the
+  // iron of the choir gate would be a wall); the glass only closes the
+  // windows, for the probes that count (probebake.js). The seeds are in the
+  // nave, the crossing and the choir.
+  const { meshes: fittings } = furnishings;
+  if (params.has('rays')) settings.bakeRays = +params.get('rays');
+  const bake = createProbeBake(renderer, {
+    scene, solid: [...baked, fittings.rush, fittings.tin], seal: [glass], stage, settings,
+    box: { min: [BOUNDS.min[0] + 1.5, 0, BOUNDS.min[2] + 1.5], max: [BOUNDS.max[0] - 1.5, derived.crown + 1, BOUNDS.max[2] - 2] },
+    seeds: [[2, 20, anchor[2]], [2, 20, M], [2, 15, derived.choirEnd - 2 * M]],
+    spacing: +(params.get('probes') ?? 2), voxel: +(params.get('voxel') ?? .3), bounces: +(params.get('bounces') ?? 3), layers: +(params.get('layers') ?? 4), tracery: params.has('tracery'),
     onDone({ seconds, stats }) {
       captureProbe();
-      performanceInfo.bake = `${seconds.toFixed(1)} s, ${stats.records.toLocaleString()} vertices`;
+      performanceInfo.bake = `${seconds.toFixed(1)} s, ${stats.probes.toLocaleString()} probes`;
       status.hidden = true;
     }
   });
@@ -156,7 +164,7 @@ export async function startExperiment() {
     pmrem.fromCubemap(probeTarget.texture, prefiltered);
   }
 
-  // The bake (vertexbake.js) feeds the diffuse light of the stone, floor,
+  // The bake (probebake.js) feeds the diffuse light of the stone, floor,
   // pews and gilding. Baked surfaces take only specular light from the
   // probe; the floor its planar mirror instead.
   const performanceInfo = { fps: '—', triangles: Math.round(triangles).toLocaleString(), bake: '—', glass: '—' };
@@ -188,19 +196,19 @@ export async function startExperiment() {
   scene.add(sky.group);
   // What the bake sees: everything that stands still, but not the ball or
   // the glass; the sky through the openings and the sun dimmed by what the
-  // glass lets through on average (measured with each bake), at BAKE_SCALE.
-  // In its own materials (the bake reads their colours), not the view of the
-  // baked light. Undone by the returned function.
+  // glass lets through on average (measured with each bake). In its own
+  // materials (the bake reads their colours), not the view of the baked
+  // light. Undone by the returned function.
   let throughGlass = .35, measuredGrisaille = null;
   function stage() {
     const shown = [...pendulums.map(({ group }) => group), glass].filter(object => object.visible), viewing = settings.bakedLight;
     const background = scene.background, backgroundIntensity = scene.backgroundIntensity;
     for (const object of shown) object.visible = false;
     settings.bakedLight = false; showBakedLight();
-    sky.setSun(BAKE_SCALE * throughGlass);
+    sky.setSun(throughGlass);
     tint.enabled.value = 0;
     scene.background = settings.daylight > 0 ? sky.texture : null;
-    scene.backgroundIntensity = sky.intensity(BAKE_SCALE * throughGlass);
+    scene.backgroundIntensity = sky.intensity(throughGlass);
     return () => {
       scene.background = background;
       scene.backgroundIntensity = backgroundIntensity;
@@ -214,7 +222,7 @@ export async function startExperiment() {
   for (const material of [materials.stone, materials.floor, materials.plainFloor, materials.planks, materials.panels]) material.lightMapNode = bake.node;
   for (const material of [materials.stone, materials.planks, materials.panels]) withProbe(material);
   // The baked light alone (&view=light, or the panel): the baked surfaces
-  // drawn grey, lit by nothing else, to watch the vertices take their light.
+  // drawn grey, lit by nothing else, to watch the probes take their light.
   const bakedView = {
     front: bakedLightMaterial(bake.node, FrontSide), double: bakedLightMaterial(bake.node, DoubleSide),
     materials: new Map(baked.map(mesh => [mesh, mesh.material]))

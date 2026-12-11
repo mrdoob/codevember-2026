@@ -6,12 +6,12 @@ export function createSettings() {
     // Pendulum
     radius: 1, height: .2, amplitude: 5, earth: 2000,
     // Light: the sky and sun through the windows (the bounce light baked
-    // into the vertices, bakeRays a point in its final pass)
+    // into a grid of light probes, bakeRays a probe in each pass)
     daylight: 1, sun: 1, sunElevation: 24, sunAzimuth: 189,
     weathering: 1, grisaille: .7, glass: 1, sunShadowSize: 8192,
     // GTAO, and the view of the baked light alone (&view=light)
-    ao: true, aoRadius: 1.5, aoSamples: 16, aoResolution: .5, bakedLight: false,
-    bakeRays: 16,
+    ao: true, aoRadius: 1.5, aoScale: 1.5, aoSamples: 16, aoResolution: .5, bakedLight: false,
+    bakeRays: 512,
     reflections: true, reflectionScale: 1, probe: 1,
     // The camera's exposure (EV100), and the grade
     ev100: 9.5,
@@ -33,7 +33,7 @@ export function createSettingsPanel(settings, actions, performanceInfo, displayO
   bob.add(settings, 'earth', 0, 2500, 1).decimals(0).name('Earth spin ×');
   bob.close();
 
-  // Changing what the bake sees starts a new bake (the vertices take the new
+  // Changing what the bake sees starts a new bake (the probes take the new
   // light as it comes in). The sun is lit live as it is dragged, and bakes
   // once it has been still for a moment.
   const light = gui.addFolder('Light');
@@ -44,9 +44,10 @@ export function createSettingsPanel(settings, actions, performanceInfo, displayO
   light.add(settings, 'sunShadowSize', [2048, 4096, 8192]).name('Sun shadow map').onChange(actions.sunView);
   light.add(settings, 'ao').name('Ambient occlusion (GTAO)');
   light.add(settings, 'aoRadius', .1, 4, .05).name('AO radius (m)');
+  light.add(settings, 'aoScale', .01, 2, .01).name('AO strength');
   light.add(settings, 'aoSamples', [8, 16, 32]).name('AO samples');
   light.add(settings, 'aoResolution', { Half: .5, Full: 1 }).name('AO resolution');
-  light.add(settings, 'bakeRays', [1, 2, 4, 8, 16, 32, 64, 128, 256]).name('Rays per point').onFinishChange(actions.bake);
+  light.add(settings, 'bakeRays', [32, 64, 128, 256, 512]).name('Rays per probe').onFinishChange(actions.bake);
   light.add(performanceInfo, 'bake').name('Bake').listen().disable();
   light.add(performanceInfo, 'glass').name('Glass').listen().disable();
   light.add(settings, 'bakedLight').name('Show only baked light');

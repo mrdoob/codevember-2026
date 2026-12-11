@@ -402,7 +402,7 @@ function elevation(b, glass, F, L, { glazedTriforium = false } = {}) {
   const top = n.vaultSpring + 11.6;
   const arcade = arch(hb - (wide ? n.pier + .17 : .62), wide ? n.arcadeRise : 3.8);
   // Up to the frieze, the arcade wall; above it the upper wall, whose back
-  // stands over the aisle roofs, outside (exterior: not baked).
+  // stands over the aisle roofs, outside.
   const outline = [[-hb, 0], [-arcade.a, 0]], an = arcSegments(arcade.rho, arcade.angle, n.arcadeSpring, 20, 3);
   arcade.points(an).forEach((p, k) => { if (k !== an) outline.push([p.x, n.arcadeSpring + p.y]); });
   outline.push([arcade.a, 0], [hb, 0], [hb, n.frieze], [-hb, n.frieze]);
@@ -411,7 +411,7 @@ function elevation(b, glass, F, L, { glazedTriforium = false } = {}) {
   const holes = units.map(c => opening(c, unitHalf, n.triforiumSill, n.triforiumSpring, n.triforiumRise, 12));
   const window = wide ? { half: 2.75, spring: n.clerestorySpring, rise: n.clerestoryRise } : { half: 1.05, spring: 35.2, rise: 3.2 };
   holes.push(opening(0, window.half, n.clerestorySill, window.spring, window.rise, 22));
-  b.slab([[-hb, n.frieze], [hb, n.frieze], [hb, top], [-hb, top]], holes, F.at(0, 0), F.U3, [0, 1, 0], F.W3, n.wall, ['front', 'outline']);
+  b.slab([[-hb, n.frieze], [hb, n.frieze], [hb, top], [-hb, top]], holes, F.at(0, 0), F.U3, [0, 1, 0], F.W3, n.wall);
   const main = -n.wall / 2, aisle = n.wall / 2, toMain = scale(F.W3, -1);
   // Arcade mouldings on both faces; the foliage frieze and a string course
   // along the main face.
@@ -472,7 +472,7 @@ function elevation(b, glass, F, L, { glazedTriforium = false } = {}) {
 // trefoiled arcade of the dado under it, a stone bench at its foot.
 function outerWall(b, glass, F, L, { height, sill, spring, rise, half, dado = true, lights = 2 }) {
   const n = NAVE, hb = L / 2, inner = -n.outerWall / 2, toRoom = scale(F.W3, -1);
-  b.slab([[-hb, 0], [hb, 0], [hb, height], [-hb, height]], [opening(0, half, sill, spring, rise, 18)], F.at(0, 0), F.U3, [0, 1, 0], F.W3, n.outerWall, ['front', 'outline']);
+  b.slab([[-hb, 0], [hb, 0], [hb, height], [-hb, height]], [opening(0, half, sill, spring, rise, 18)], F.at(0, 0), F.U3, [0, 1, 0], F.W3, n.outerWall);
   mould(b, arch(half, rise), F, 0, spring, inner, toRoom, rollProfile, 0, 18);
   if (lights === 2) {
     lineBar(b, F, 0, sill, spring, .1, .07);
@@ -495,15 +495,12 @@ function outerWall(b, glass, F, L, { height, sill, spring, rise, half, dado = tr
 }
 
 // An end wall of a main vessel, W pointing outside: a rose over a glazed
-// band or tall lancets, a portal at the foot. Its face to the room is laid
-// in rows and columns two metres across (gridPolygon; the bake splits them
-// no further), not the long slivers ear clipping cut it into, which the
-// bake shaded in diagonal streaks.
+// band or tall lancets, a portal at the foot.
 function facade(b, glass, F, L, { roseY, roseR, lancets }) {
   const n = NAVE, hb = L / 2, top = derived.crown + 1.5, inner = -n.outerWall / 2, toRoom = scale(F.W3, -1);
   const { half, spring, rise, lintel, depth, trumeau } = PORTAL;
   const holes = [circle(0, roseY, roseR, roseSegments(roseR, roseY)), ...lancets.xs.map(x => opening(x, lancets.half, lancets.sill, lancets.spring, lancets.rise, 12)), lancet(0, half, 0, spring, rise, 18)];
-  b.slab([[-hb, 0], [hb, 0], [hb, top], [-hb, top]], holes, F.at(0, 0), F.U3, [0, 1, 0], F.W3, n.outerWall, ['front', 'outline'], { grid: 2 });
+  b.slab([[-hb, 0], [hb, 0], [hb, top], [-hb, top]], holes, F.at(0, 0), F.U3, [0, 1, 0], F.W3, n.outerWall);
   rose(b, F, roseY, .1, roseR);
   glazeRose(glass, F, .12, roseR, roseY);
   ringBar(b, F, 0, roseY, inner + .05, roseR + .1, .14, 96);

@@ -11,7 +11,7 @@ import { noise } from './noise-volume.js';
 
 // Every surface is procedural and world-space: there are no image textures.
 // Detail comes from a baked, tileable noise volume (noise-volume.js) read at
-// several scales. The bake (vertexbake.js) bounces light off
+// several scales. The bake (probebake.js) bounces light off
 // material.color (it cannot run the node graph), so each material also
 // carries the average of its pattern there.
 

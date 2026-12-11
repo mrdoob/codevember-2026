@@ -1,12 +1,12 @@
 # 18 / Pendulum
 
-Two Foucault pendulums swing in a procedural Notre-Dame d'Amiens on a clear day: chrome balls on 40 m wires, one over the labyrinth in the nave and one in the crossing between the transepts' portals, their swing planes turning with the Earth. Everything is generated in code: the building, its furniture, its stained glass and every material. The sunlight is live, and the light it bounces round the stone is baked into the vertices on the GPU at startup.
+Two Foucault pendulums swing in a procedural Notre-Dame d'Amiens on a clear day: chrome balls on 40 m wires, one over the labyrinth in the nave and one in the crossing between the transepts' portals, their swing planes turning with the Earth. Everything is generated in code: the building, its furniture, its stained glass and every material. The sunlight is live, and the light it bounces round the stone is baked into a grid of light probes on the GPU at startup.
 
 ```sh
 npm start
 ```
 
-Open <http://localhost:8018/> in a WebGPU browser. There is no build step. The page loads Three.js revision `7260d88` from jsDelivr. `npm test` runs the Node checks of the geometry (Day 16's install, through the `node_modules` symlink).
+Open <http://localhost:8018/> in a WebGPU browser. There is no build step. The page loads Three.js revision `51054ac` from jsDelivr. `npm test` runs the Node checks of the geometry (Day 16's install, through the `node_modules` symlink).
 
 ## Controls
 
@@ -22,13 +22,13 @@ A closed loop of about four minutes at a brisk walk (`viewer.js`): from the west
 
 ## The building
 
-`cathedral.js` lays out Amiens (1220–1288) on its 7.3 m module: a nave of seven bays with single aisles, a crossing under a star vault, transept arms with a rose in each end wall, a choir of four bays with double aisles, and an apse of seven sides with an ambulatory and seven radiating chapels. Main vessels rise to 42.3 m under quadripartite vaults. Piers are piliers cantonnés on octagonal plinths, with attic bases and crocket capitals; the elevation has the foliage frieze, the triforium and the clerestory of four lancets under oculi. Arch mouldings, tracery and the roses are swept profiles. Detail falls with height, so the stone stays within its budget of 850,000 triangles (`detail.js`, checked by the tests). The end walls' faces are laid in rows and columns, not ear-clipped slivers, so the baked light has vertices to sit on.
+`cathedral.js` lays out Amiens (1220–1288) on its 7.3 m module: a nave of seven bays with single aisles, a crossing under a star vault, transept arms with a rose in each end wall, a choir of four bays with double aisles, and an apse of seven sides with an ambulatory and seven radiating chapels. Main vessels rise to 42.3 m under quadripartite vaults. Piers are piliers cantonnés on octagonal plinths, with attic bases and crocket capitals; the elevation has the foliage frieze, the triforium and the clerestory of four lancets under oculi. Arch mouldings, tracery and the roses are swept profiles. Detail falls with height, so the stone stays within its budget of 850,000 triangles (`detail.js`, checked by the tests).
 
 The three portals have jamb figures under canopies, a figure on the trumeau, an order of small figures round the arch, and a painted tympanum with Christ in majesty among saints and apostles. Their oak doors carry scrolled ironwork. `furnishings.js` adds the rest: rush chairs, the Baroque pulpit, two pier altars, the wrought-iron choir gate, the choir stalls and crystal chandeliers, the high altar under the Gloire (gilt clouds with cherubs round a sunburst), and the great organ in its Flamboyant case.
 
 ## Light
 
-`sky.js` works in physical units: the sun is a directional light of 128,000 lux above the atmosphere, dimmed per channel through the air mass, and the sky is three's `SkyMesh` scaled until it lights level ground as a clear sky does. Sunlight entering through the stained glass takes its colour: the windows are drawn flat into an atlas, and the sun's ray looks up where it crossed the glass, so the pools of light on the floor are as detailed as the windows. The bounce light is baked per vertex after Kavan, Bargteil and Sloan's *Least Squares Vertex Baking* (`vertexbake.js`), with three's `RayTracedRadiosity` gathering rays from points spread over the triangles, then a regularised least-squares fit, so there is no unwrap and no seams. Moving the sun relights live and bakes again once it is still. GTAO darkens the corners. Nothing accumulates over frames: each frame is what it renders.
+`sky.js` works in physical units: the sun is a directional light of 128,000 lux above the atmosphere, dimmed per channel through the air mass, and the sky is three's `SkyMesh` scaled until it lights level ground as a clear sky does. Sunlight entering through the stained glass takes its colour: the windows are drawn flat into an atlas, and the sun's ray looks up where it crossed the glass, so the pools of light on the floor are as detailed as the windows. The bounce light is baked into a grid of light probes two metres apart (`probebake.js`): three's `LightProbeGrid`, filled by its `LightProbeGridVoxelBaker` ([three.js#35810](https://github.com/mrdoob/three.js/pull/35810)). The building is rasterised into 30 cm voxels, each probe sends 512 rays through them, to the sky through the windows or to a surface lit by the sun and by the last pass's probes, and keeps what arrives as nine spherical harmonics; the surfaces read the grid where they are, so there is no unwrap and no seams. Only the probes whose air the nave's can reach count (the windows closed by their glass, the vaults by a lid, for that), and the windows' tracery, thinner than a voxel, is left out. Moving the sun relights live and bakes again once it is still, in a little over a second. GTAO darkens the corners, set up as three's `webgpu_postprocessing_ao` example: it turns its samples from frame to frame, and TRAA resolves its noise, and the edges, over the frames that follow.
 
 ## Sound
 
