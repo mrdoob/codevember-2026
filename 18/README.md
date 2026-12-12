@@ -87,6 +87,28 @@ The updated opening-view video puts stochastic SSR in the bottom-middle panel. `
 
 The planar temporal filter's dark-streak fix handles missing depth explicitly. Clear depth in the oblique mirror projection can reconstruct behind the camera; previously it collapsed the blur radius to zero and kept small black gaps in the distant apse sharp. Missing/invalid hits now use the distant-surface footprint, a finite invalid-distance history marker, and no history reuse. Valid contacts retain their distance-dependent blur. The fix adds no render passes, texture samples or history targets. Its matched before/after sweep and detail crops are in `exports/reflection-study/temporal-fix/comparison.mp4`, with contact checks and GPU timings in that directory's `validation.json`.
 
+### Path-traced reflection reference
+
+`reflection-reference.html` uses **three-gpu-pathtracer 0.0.30**, **three-mesh-bvh 0.10.0**, and the same pinned Three.js as the experiment. It is a separate diagnostic page; the production renderer is unchanged. The page offers Gaussian, temporal, dense planar and path-traced views, two roughness settings, and the opening camera's 1.3 m lateral rail.
+
+This is a controlled **single-reflection** reference: original cathedral and furnishings geometry, shared constant-emissive surfaces, and a black dielectric floor with uniform roughness (0.15 or 0.23), F0 0.04 and geometric normals. Pendulums are omitted. Two path bounces include camera → floor → emissive surface. There is no environment, sun, AO, denoiser, glossy filtering, radiance clamp or upscaling. It tests the reflection footprint, grazing detail, contact hardening and visibility; it does not reproduce the production lighting or procedural materials. A direct scene drop-in would be misleading: the tracer does not support the cathedral's custom geometry attributes, baked `lightMapNode`, custom lighting, or screen derivatives.
+
+`reflection-reference.mjs` captures 512-sample references at three positions and both roughness values. It measures linear RGB error on an eroded floor mask, records the 256 → 512 sample difference, and warms the temporal filter along the preceding second of the same 60 Hz rail. The PNGs encode the exact measured linear frame. Path tracing includes pixel jitter; the raster diagnostic has no final antialiasing, so reflected-edge errors also include that sampling difference. The far-floor region is the masked portion above image row 480. These reference runs are quality measurements, not real-time performance benchmarks.
+
+With the local server and isolated debugging browser running, open `http://localhost:8118/reflection-reference.html?manual`, then run:
+
+```sh
+node scripts/reflection-reference.mjs
+node scripts/reflection-reference-report.mjs
+node scripts/reflection-reference-motion.mjs
+```
+
+Captures, measurements and labeled panels are written to `exports/reflection-study/pathtraced/`. The report's `comparison-positions.mp4` explicitly holds three camera positions; it is not a continuous-motion clip. The interactive page can also move the camera continuously, but a moving path-traced preview resets accumulation and should not be judged as a converged reference.
+
+The motion script instead accumulates each of 48 camera positions independently at 256 samples per pixel, then plays one four-second lateral cycle twice at 12 fps (`comparison-motion.mp4`). Gaussian and temporal render the same path at 60 Hz, capturing every fifth frame. The tracer renders only the native 480 × 320 floor crop using a camera view offset; a ray-direction check verifies it matches the full 960 × 640 raster projection without downsampling. No interpolated frames or path-tracer denoising are used. This video still has Monte Carlo noise and is an offline quality comparison, not a real-time path-tracing demonstration.
+
+In the 512-sample test, temporal reduced whole-floor linear RGB RMSE relative to the pyramid by **21.3% at roughness 0.15** and **4.6% at 0.23**. On the distant floor the reductions were **57.7%** and **29.3%**. Near-floor errors were effectively tied. The 256 → 512 sample residual was about 0.0084–0.0086 overall, versus method errors around 0.027–0.034; the reference still contains visible noise, and small differences should not be overinterpreted. The dense planar filter was closer overall than either fast approximation. This supports temporal over the pyramid for distant detail in this controlled view, not a universal physical ranking or a validation of the production materials.
+
 To reproduce the production comparisons, start `python3 scripts/serve.py --port 8118` and an isolated Chrome with `--remote-debugging-port=9228 --user-data-dir=/tmp/codevember-reflection-browser --force-device-scale-factor=1 --enable-unsafe-webgpu http://localhost:8118/`. The scripts use Node's built-in WebSocket, wait for the light bake, fix drawing-buffer size and keep the benchmark page active. Run them sequentially:
 
 ```sh

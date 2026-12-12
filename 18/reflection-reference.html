@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 18 · Path-traced reflection reference</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:14px system-ui}canvas{display:block;max-width:100vw;height:auto}aside{padding:12px;max-width:940px;line-height:1.5}button,select{font:inherit;margin-right:8px}#status{margin-top:8px;color:#bbb}
+</style>
+<script type="importmap">{"imports":{
+"three":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@51054acfac921668a5224013627cecffdfc76ecd/build/three.webgpu.js",
+"three/webgpu":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@51054acfac921668a5224013627cecffdfc76ecd/build/three.webgpu.js",
+"three/tsl":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@51054acfac921668a5224013627cecffdfc76ecd/build/three.tsl.js",
+"three/addons/":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@51054acfac921668a5224013627cecffdfc76ecd/examples/jsm/",
+"three/examples/jsm/":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@51054acfac921668a5224013627cecffdfc76ecd/examples/jsm/",
+"three-gpu-pathtracer/webgpu":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/src/webgpu/index.js",
+"three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
+"three-mesh-bvh/webgpu":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+}}</script>
+</head><body>
+<canvas></canvas>
+<aside>
+<b>Controlled cathedral reflection comparison</b>
+<p>Original cathedral geometry and opening camera; shared emissive surfaces and a uniform black dielectric floor. This isolates reflection shape, rather than reproducing the production lighting and procedural materials. No denoiser, glossy blur, or radiance clamp on the path-traced reference.</p>
+<select id="method"><option value="pathtraced">Path traced</option><option value="pyramid">Gaussian pyramid</option><option value="temporal">Reflection temporal filter</option><option value="reference">Dense planar filter</option></select>
+<select id="roughness"><option value="0.15">Roughness 0.15</option><option value="0.23">Roughness 0.23</option></select>
+<button id="left">Left</button><button id="centre">Centre</button><button id="right">Right</button><button id="motion">Move side to side</button>
+<div id="status">Building the cathedral…</div>
+</aside>
+<script type="module" src="./scripts/reflection-reference.js"></script>
+</body></html>
