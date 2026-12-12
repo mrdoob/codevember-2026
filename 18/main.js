@@ -70,7 +70,9 @@ export async function startExperiment() {
   // cut at the clipping plane: behind each foot the mirror otherwise sees up
   // through the floor into the stone, and the floor's blur, reading there,
   // drew a band of bright speckles along every bench.
-  const reflection = reflector({ resolutionScale: settings.reflectionScale, generateMipmaps: true, bounces: false, depth: true });
+  // Resolve subpixel coverage before building the blur mips. A narrow
+  // sunlit edge can otherwise blink in and out of the entire reflection.
+  const reflection = reflector({ resolutionScale: settings.reflectionScale, generateMipmaps: true, bounces: false, depth: true, samples: 4 });
   let reflectionFilter = createFloorReflection(reflection, { mode: 'baseline' });
   let post;
   reflection.target.rotateX(-Math.PI / 2);
