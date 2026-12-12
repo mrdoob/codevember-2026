@@ -3,11 +3,12 @@ import {
   Fn, If, Loop, float, vec2, vec3, vec4, mat3, uniform, uv, select, smoothstep, mix, min, max, abs, atan, cos, sin, fwidth, step,
   positionWorld, positionView, normalViewGeometry, normalWorldGeometry, attribute, mx_cell_noise_float,
   normalView, positionViewDirection, positionWorldDirection, cameraWorldMatrix, cameraViewMatrix, roughness, clearcoatRoughness, clearcoatNormalView, pmremTexture, reflectVector, cubeTexture,
-  textureSize, screenCoordinate, interleavedGradientNoise, cameraProjectionMatrix,
+  cameraProjectionMatrix,
   modelViewMatrix, positionLocal, screenSize, varying, materialColor
 } from 'three/tsl';
 import { derived, LABYRINTH } from './cathedral.js';
 import { noise } from './noise-volume.js';
+import { createFloorReflection } from './floor-reflection.js';
 
 // Every surface is procedural and world-space: there are no image textures.
 // Detail comes from a baked, tileable noise volume (noise-volume.js) read at
@@ -442,49 +443,15 @@ export function createFloor(centre, reflection = null) {
 export const floorReflection = uniform(1);
 class PlanarReflectionNode extends LightingNode {
   static get type() { return 'PlanarReflectionNode'; }
-  constructor(reflection) { super(); this.reflection = reflection; }
+  constructor(reflection) { super(); this.reflection = reflection.radiance ? reflection : createFloorReflection(reflection, { mode: 'baseline' }); }
   setup(builder) {
-    builder.context.radiance.addAssign(blurredReflection(this.reflection, roughness).mul(floorReflection));
+    builder.context.radiance.addAssign(Fn(() => {
+      const radiance = vec3(0).toVar();
+      If(floorReflection.greaterThan(0), () => { radiance.assign(this.reflection.radiance(roughness).mul(floorReflection)); });
+      return radiance;
+    })());
   }
 }
-
-// The mirror blurred by a roughness, with a hash blur (after three's
-// hashBlur): reads spread round the pixel on a spiral, turned at random
-// from pixel to pixel, their distances crowding towards the middle as the
-// lobe of a rough reflection does, each from the mip level whose texels are
-// about as far apart as the reads, so that they blend instead of speckling.
-// Its size follows GGX's lobe: tilting the microfacets by up to about
-// alpha (the roughness squared) either way turns the reflected ray by twice
-// that in the plane of incidence, at any angle, but out of it by only
-// 2 alpha cos θ, θ the angle from the normal: seen at a glancing angle, the
-// blur narrows sideways (lights on a wet road become streaks), along the
-// normal as the screen sees it (up and down, for a level camera). On screen
-// the turn is scaled by the camera's projection and by how far the
-// reflected point lies beyond the floor, against the eye's distance to it,
-// taken as .6. (Read from the mip levels alone, a box blur, each texel the
-// mean of a square of the mirror, a rougher floor went flat: the bright
-// windows spread into blocks and greyed out.)
-const REFLECTION_SAMPLES = 16, GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-const blurredReflection = (reflection, rough) => Fn(() => {
-  const size = vec2(textureSize(reflection, 0));
-  // Out to twice the lobe's half width at half maximum (1.3 alpha), as a
-  // share of the screen's height (its half height spans 1 / P[1][1]).
-  const radius = rough.mul(rough).mul(2 * 1.3 * .6 * .5).mul(cameraProjectionMatrix.element(1).y);
-  const cosine = normalViewGeometry.dot(positionViewDirection).clamp(.05, 1);
-  const normalOnScreen = normalViewGeometry.xy, axis = normalOnScreen.div(normalOnScreen.length().max(1e-4)).toVar();
-  // Mip level from the ellipse's radii (in texels), mostly the shorter.
-  const level = radius.mul(size.y).mul(cosine.pow(.75)).mul(.4).max(1).log2();
-  const aspect = vec2(size.y.div(size.x), 1).mul(radius);
-  const spin = interleavedGradientNoise(screenCoordinate.xy).mul(Math.PI * 2);
-  const centre = reflection.uvNode, mirror = reflection.level(level);
-  const sum = vec3(0).toVar();
-  for (let i = 0; i < REFLECTION_SAMPLES; i++) {
-    const angle = spin.add(i * GOLDEN_ANGLE), distance = (i + .5) / REFLECTION_SAMPLES;
-    const offset = axis.mul(cos(angle)).add(vec2(axis.y.negate(), axis.x).mul(sin(angle).mul(cosine)));
-    sum.addAssign(mirror.sample(centre.add(offset.mul(aspect).mul(distance))).rgb);
-  }
-  return sum.div(REFLECTION_SAMPLES);
-})();
 
 export const glassGlow = uniform(1);
 // 0: the full medieval palette; 1: pale grisaille, faintly aqua.
@@ -778,17 +745,18 @@ const boxProjected = Fn(([direction, centre, lo, hi]) => {
 });
 class ProbeReflectionNode extends LightingNode {
   static get type() { return 'ProbeReflectionNode'; }
+  constructor(intensity = 1) { super(); this.intensity = intensity; }
   setup(builder) {
     const radiance = (rough, normal) => {
       const direction = mix(positionViewDirection.negate().reflect(normal), normal, rough.pow(4)).normalize().transformDirection(cameraWorldMatrix);
-      return pmremTexture(probe.texture, boxProjected(direction, probe.centre, probe.min, probe.max), rough).rgb.mul(probe.intensity);
+      return pmremTexture(probe.texture, boxProjected(direction, probe.centre, probe.min, probe.max), rough).rgb.mul(probe.intensity).mul(this.intensity);
     };
     builder.context.radiance.addAssign(radiance(roughness, normalView));
     const clearcoat = builder.context.lightingModel.clearcoatRadiance;
     if (clearcoat) clearcoat.addAssign(radiance(clearcoatRoughness, clearcoatNormalView));
   }
 }
-export function withProbe(material) {
-  material.setupEnvironment = () => new ProbeReflectionNode();
+export function withProbe(material, intensity = 1) {
+  material.setupEnvironment = () => new ProbeReflectionNode(intensity);
   return material;
 }

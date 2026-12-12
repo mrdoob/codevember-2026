@@ -3,6 +3,7 @@ import { createDisplayOutput, createDisplayRenderer } from './display-output.js'
 import { buildCathedral, pendulumAnchor, crossingAnchor, derived, NAVE, M, BOUNDS } from './cathedral.js';
 import { createStone, createPlainStone, createFloor, createGlass, stainedGlass, createOak, createBrass, glassGlow, probe, crossingProbe, withProbe, floorReflection, weathering, stoneAlbedo, grisailleGlass } from './materials.js';
 import { reflector } from 'three/tsl';
+import { createFloorReflection } from './floor-reflection.js';
 import { bakeNoiseVolume } from './noise-volume.js';
 import { createPendulum, CROSSING_SWING, loopTiming } from './pendulum.js';
 import { createPostProcessing } from './post-processing.js';
@@ -66,7 +67,9 @@ export async function startExperiment() {
   // cut at the clipping plane: behind each foot the mirror otherwise sees up
   // through the floor into the stone, and the floor's blur, reading there,
   // drew a band of bright speckles along every bench.
-  const reflection = reflector({ resolutionScale: settings.reflectionScale, generateMipmaps: true, bounces: false });
+  const reflection = reflector({ resolutionScale: settings.reflectionScale, generateMipmaps: true, bounces: false, depth: true });
+  let reflectionFilter = createFloorReflection(reflection, { mode: 'baseline' });
+  let post;
   reflection.target.rotateX(-Math.PI / 2);
   reflection.target.position.y = -.002;
   reflection.target.name = 'Floor mirror';
@@ -82,14 +85,20 @@ export async function startExperiment() {
     if (settings.reflections === false) return undefined;
     if (frame.renderer.getMRT() !== null) return false;
     for (const mesh of stones) if (mesh.material === materials.stone) mesh.material = materials.plainStone;
-    const result = mirrorUpdate(frame);
-    for (const mesh of stones) if (mesh.material === materials.plainStone) mesh.material = materials.stone;
-    return result;
+    try {
+      // Nested rendering changes NodeFrame.camera; retain the receiving camera.
+      const sourceCamera = frame.camera;
+      const result = mirrorUpdate(frame);
+      reflectionFilter?.update(frame.renderer, sourceCamera);
+      return result;
+    } finally {
+      for (const mesh of stones) if (mesh.material === materials.plainStone) mesh.material = materials.stone;
+    }
   };
   // The sky (sky.js), drawn into a cube map: the bake's daylight, and what
   // the glass glows with.
   const sky = createSky(renderer, settings);
-  const materials = { stone: createStone(), plainStone: createPlainStone(), floor: createFloor(anchor, reflection), plainFloor: createFloor(anchor), glass: createGlass(glassGlow, sky.texture), planks: createOak('x'), panels: createOak('y'), brass };
+  const materials = { stone: createStone(), plainStone: createPlainStone(), floor: createFloor(anchor, reflectionFilter), plainFloor: createFloor(anchor), glass: createGlass(glassGlow, sky.texture), planks: createOak('x'), panels: createOak('y'), brass };
   const add = (geometry, material, name) => {
     const mesh = new Mesh(geometry, material);
     mesh.name = name;
@@ -242,6 +251,30 @@ export async function startExperiment() {
     front: bakedLightMaterial(bake.node, FrontSide), double: bakedLightMaterial(bake.node, DoubleSide),
     materials: new Map(baked.map(mesh => [mesh, mesh.material]))
   };
+  // Keep independent material graphs so inactive experiments schedule no GPU
+  // work. The developer comparison uses exactly the same baked scene/camera.
+  const reflectionVariants = new Map([['baseline:{}', { material: materials.floor, filter: reflectionFilter }]]);
+  function setReflectionMode(mode, options = {}) {
+    if (!['baseline', 'fixed', 'probe', 'reference'].includes(mode)) throw new Error(`Unknown reflection mode: ${mode}`);
+    const key = `${mode}:${JSON.stringify(options)}`;
+    if (!reflectionVariants.has(key)) {
+      const filter = mode === 'probe' ? null : createFloorReflection(reflection, { ...options, mode });
+      const material = mode === 'probe' ? withProbe(createFloor(anchor), floorReflection) : createFloor(anchor, filter);
+      material.lightMapNode = bake.node;
+      reflectionVariants.set(key, { material, filter });
+    }
+    const variant = reflectionVariants.get(key);
+    materials.floor = variant.material; reflectionFilter = variant.filter;
+    reflectionFilter?.reset?.(); bakedView.materials.set(floor, materials.floor);
+    floor.material = settings.bakedLight ? bakedView.front : materials.floor;
+    settings.reflectionMethod = mode;
+    post?.apply();
+    return mode;
+  }
+  const reflectionMode = params.get('reflection') || 'fixed';
+  setReflectionMode(reflectionMode, ['fixed', 'reference'].includes(reflectionMode)
+    ? { depthStrength: 1, distribution: 'ggx', ...(reflectionMode === 'fixed' ? { samples: 64 } : {}) }
+    : {});
   settings.bakedLight = params.get('view') === 'light';
   function showBakedLight() {
     for (const [mesh, material] of bakedView.materials) mesh.material = !settings.bakedLight ? material : material.side === DoubleSide ? bakedView.double : bakedView.front;
@@ -288,7 +321,7 @@ export async function startExperiment() {
     shadow.needsUpdate = true;
     tint.render(renderer, cam);
   }
-  const post = createPostProcessing(renderer, scene, camera, { settings, displayOutput });
+  post = createPostProcessing(renderer, scene, camera, { settings, displayOutput });
   const metrics = { fps: 0, frameMs: 0, frames: 0, history: [] };
   let panel = null, samples = [], windowStart = performance.now(), last = 0, manual = false;
 
@@ -408,7 +441,8 @@ export async function startExperiment() {
   requestAnimationFrame(frame);
 
   const api = window.cathedral = {
-    renderer, scene, camera, settings, post, pendulum, pendulums, soundscape, furnishings, viewer, materials, parts, bake, probe, captureProbe, mirror, metrics, displayOutput, advance, render, resize, apply, sky, tint,
+    renderer, scene, camera, settings, post, pendulum, pendulums, soundscape, furnishings, viewer, materials, parts, bake, probe, captureProbe, mirror, metrics, displayOutput, advance, render, resize, apply, sky, tint, setReflectionMode,
+    get reflectionFilter() { return reflectionFilter; },
     get time() { return simTime; }, set time(value) { simTime = value; },
     get manual() { return manual; }, set manual(value) { manual = !!value; last = 0; },
     gui: panel.gui,
