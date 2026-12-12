@@ -1,6 +1,6 @@
-import { Matrix4 } from 'three/webgpu';
+import { HalfFloatType, Matrix4, NodeMaterial, QuadMesh, RenderTarget, RendererUtils, Vector2 } from 'three/webgpu';
 import {
-  Fn, float, vec2, vec3, vec4, uniform, textureSize, mix,
+  Fn, If, float, vec2, vec3, vec4, uniform, texture, textureSize, uv, mix,
   normalViewGeometry, positionViewDirection, positionWorld, cameraProjectionMatrix,
   screenCoordinate, interleavedGradientNoise, cos, sin, getViewPosition
 } from 'three/tsl';
@@ -80,21 +80,123 @@ export const sampleReflection = (reflection, rough, footprint, {
   return sum.div(samples);
 })();
 
+function createPyramid(reflection, footprint, { distribution, levels = 6 }) {
+  const quad = new QuadMesh(), state = {};
+  const source = texture(reflection.value);
+  const targets = [], maps = [], materials = [];
+  const invSize = uniform(new Vector2());
+  // Five bilinear taps implement a nine-tap Gaussian, sigma about 1.69 output
+  // pixels. Every subsequent level has half the preceding dimensions.
+  const weights = [0.227027027, 0.3162162162, 0.0702702703];
+  const offsets = [0, 1.3846153846, 3.2307692308];
+  const blur = (map, direction) => Fn(() => {
+    const p = uv(), sum = map.sample(p).mul(weights[0]).toVar();
+    for (let i = 1; i < 3; i++) {
+      const delta = invSize.mul(direction).mul(offsets[i]);
+      sum.addAssign(map.sample(p.add(delta)).add(map.sample(p.sub(delta))).mul(weights[i]));
+    }
+    return sum;
+  })();
+  let input = source;
+  for (let i = 0; i < levels; i++) {
+    const horizontal = new RenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
+    const vertical = new RenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
+    horizontal.texture.name = `Floor reflection pyramid ${i + 1} horizontal`;
+    vertical.texture.name = `Floor reflection pyramid ${i + 1}`;
+    const h = new NodeMaterial(), v = new NodeMaterial();
+    h.fragmentNode = blur(input, vec2(1, 0));
+    v.fragmentNode = blur(texture(horizontal.texture), vec2(0, 1));
+    h.name = `Reflection pyramid ${i + 1} horizontal`;
+    v.name = `Reflection pyramid ${i + 1} vertical`;
+    targets.push([horizontal, vertical]);
+    materials.push([h, v]);
+    input = texture(vertical.texture);
+    maps.push(input);
+  }
+  // A bilinear tap is a weighted pair of integer texels, not a point at its
+  // fractional offset. Include that pair's variance in the Gaussian width.
+  // Downsampling and final bilinear reconstruction add a small, phase-dependent
+  // footprint, so these widths are an approximation rather than a calibration.
+  const tapSecondMoment = offset => {
+    const lo = Math.floor(offset), fraction = offset - lo;
+    return (1 - fraction) * lo ** 2 + fraction * (lo + 1) ** 2;
+  };
+  const gaussianSigma = Math.sqrt(2 * (weights[1] * tapSecondMoment(offsets[1]) + weights[2] * tapSecondMoment(offsets[2])));
+  const sigmas = [0, ...maps.map((_, i) => gaussianSigma * Math.sqrt((4 ** (i + 1) - 1) * 4 / 3))];
+  const sampleBlur = Fn(([p, sigma]) => {
+    const color = vec3(0).toVar();
+    const all = [reflection.level(0), ...maps];
+    let branch;
+    for (let i = 0; i < all.length - 1; i++) {
+      const condition = sigma.lessThan(sigmas[i + 1]);
+      const body = () => {
+        // Mixtures interpolate second moments; linear sigma interpolation
+        // overblurs the intermediate roughness values.
+        const blend = sigma.mul(sigma).sub(sigmas[i] ** 2).div(sigmas[i + 1] ** 2 - sigmas[i] ** 2).clamp(0, 1);
+        color.assign(mix(all[i].sample(p).rgb, all[i + 1].sample(p).rgb, blend));
+      };
+      branch = i === 0 ? If(condition, body) : branch.ElseIf(condition, body);
+    }
+    branch.Else(() => { color.assign(all.at(-1).sample(p).rgb); });
+    return color;
+  });
+  const cdf = LOBE_LIMIT ** 2 / (1 + LOBE_LIMIT ** 2);
+  const radialVariance = distribution === 'legacy' ? 1 / 3 : (Math.log(1 + LOBE_LIMIT ** 2) + 1 / (1 + LOBE_LIMIT ** 2) - 1) / (cdf * LOBE_LIMIT ** 2);
+  return {
+    radiance: rough => Fn(() => {
+      const f = footprint.get(rough);
+      const majorSigma = f.radius.mul(f.size.y).mul(Math.sqrt(radialVariance / 2));
+      const minorSigma = majorSigma.mul(f.cosine);
+      const extraSigma = majorSigma.mul(float(1).sub(f.cosine.mul(f.cosine)).max(0).sqrt());
+      const step = f.axis.mul(vec2(float(1).div(f.size.x), float(1).div(f.size.y))).mul(extraSigma);
+      const sum = vec3(0).toVar();
+      const w = [1, 4, 6, 4, 1];
+      for (let i = 0; i < 5; i++) sum.addAssign(sampleBlur(f.centre.add(step.mul(i - 2)), minorSigma).mul(w[i] / 16));
+      return sum;
+    })(),
+    update(renderer) {
+      source.value = reflection.value;
+      const image = reflection.value.image;
+      RendererUtils.resetRendererState(renderer, state);
+      try {
+        let width = image.width, height = image.height;
+        for (let i = 0; i < targets.length; i++) {
+          width = Math.max(1, Math.round(width / 2)); height = Math.max(1, Math.round(height / 2));
+          invSize.value.set(1 / width, 1 / height);
+          for (let pass = 0; pass < 2; pass++) {
+            targets[i][pass].setSize(width, height);
+            renderer.setRenderTarget(targets[i][pass]);
+            quad.material = materials[i][pass];
+            quad.name = materials[i][pass].name;
+            quad.render(renderer);
+          }
+        }
+      } finally { RendererUtils.restoreRendererState(renderer, state); }
+    },
+    dispose() {
+      for (const pair of targets) for (const target of pair) target.dispose();
+      for (const pair of materials) for (const material of pair) material.dispose();
+    }
+  };
+}
+
 export function createFloorReflection(reflection, {
   mode = 'fixed', depthStrength = 0, distribution = 'legacy', samples,
-  mipScale = 1
+  mipScale = 1, levels = 6
 } = {}) {
   const footprint = createReflectionFootprint(reflection, { depthStrength, useDepth: mode !== 'baseline' && reflection.reflector.depth, legacyAxis: mode === 'baseline' });
-  if (!['baseline', 'fixed', 'reference'].includes(mode)) throw new Error(`Unknown floor reflection mode: ${mode}`);
+  const pyramid = mode === 'pyramid' ? createPyramid(reflection, footprint, { distribution, levels }) : null;
+  if (!['baseline', 'fixed', 'pyramid', 'reference'].includes(mode)) throw new Error(`Unknown floor reflection mode: ${mode}`);
   return {
     mode, distribution, depthStrength: footprint.depthStrength,
     radiance(rough) {
+      if (pyramid) return pyramid.radiance(rough);
       return sampleReflection(reflection, rough, footprint, {
         samples: samples ?? (mode === 'reference' ? 256 : 16),
         distribution, random: mode === 'baseline', mipScale
       });
     },
-    update(renderer, camera) { footprint.update(camera); },
-    dispose() {}
+    update(renderer, camera) { footprint.update(camera); pyramid?.update(renderer); },
+    dispose() { pyramid?.dispose(); }
   };
 }

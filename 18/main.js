@@ -255,7 +255,7 @@ export async function startExperiment() {
   // work. The developer comparison uses exactly the same baked scene/camera.
   const reflectionVariants = new Map([['baseline:{}', { material: materials.floor, filter: reflectionFilter }]]);
   function setReflectionMode(mode, options = {}) {
-    if (!['baseline', 'fixed', 'probe', 'reference'].includes(mode)) throw new Error(`Unknown reflection mode: ${mode}`);
+    if (!['baseline', 'fixed', 'pyramid', 'probe', 'reference'].includes(mode)) throw new Error(`Unknown reflection mode: ${mode}`);
     const key = `${mode}:${JSON.stringify(options)}`;
     if (!reflectionVariants.has(key)) {
       const filter = mode === 'probe' ? null : createFloorReflection(reflection, { ...options, mode });
@@ -272,7 +272,7 @@ export async function startExperiment() {
     return mode;
   }
   const reflectionMode = params.get('reflection') || 'fixed';
-  setReflectionMode(reflectionMode, ['fixed', 'reference'].includes(reflectionMode)
+  setReflectionMode(reflectionMode, ['fixed', 'pyramid', 'reference'].includes(reflectionMode)
     ? { depthStrength: 1, distribution: 'ggx', ...(reflectionMode === 'fixed' ? { samples: 64 } : {}) }
     : {});
   settings.bakedLight = params.get('view') === 'light';
