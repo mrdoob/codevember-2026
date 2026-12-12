@@ -8,7 +8,7 @@ import { Fn, If, float, vec2, vec3, vec4, uniform, texture, uv, mix, min, max, c
 // This is filtered planar radiance, not tracing new rays around occluders.
 const ROUGHNESS = [.1, .18, .3, .5, 1];
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-const SAMPLES = 8;
+const SAMPLES = 16;
 // A 1.3-alpha GGX slope produces the existing 2.6-alpha ray-angle support.
 const LOBE_LIMIT = 1.3;
 // Finite half-float sentinel: invalid history must not resemble a real hit.
