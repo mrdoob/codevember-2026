@@ -4,6 +4,7 @@ import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { filmicHDR } from './display-transform.js';
+import { createFloorSSR } from './reflection-ssr.js';
 
 // One lit pass — the baked light, the reflection probe, the floor's planar
 // reflection come in through the materials — then bloom on the windows and
@@ -57,6 +58,23 @@ export function createPostProcessing(renderer, scene, camera, { settings, displa
   gtao.useTemporalFiltering = true;
   const aoContext = builtinAOContext(gtao.getTextureNode().sample(screenUV).r);
 
+  // The SSR comparison needs floor F0/roughness as well as scene depth. Its
+  // separate graph is only evaluated while that experiment is selected.
+  const ssrPrePass = pass(scene, camera, { type: UnsignedByteType });
+  ssrPrePass.name = 'SSR pre-pass'; ssrPrePass.transparent = false;
+  ssrPrePass.setMRT(mrt({ output: packNormalToRGB(facingNormal), velocity, floorSSR: vec4(0) }));
+  ssrPrePass.getTexture('velocity').type = HalfFloatType;
+  ssrPrePass.getTexture('floorSSR').type = HalfFloatType;
+  const ssrDepth = ssrPrePass.getTextureNode('depth');
+  const ssrNormal = sample(uv => unpackRGBToNormal(ssrPrePass.getTextureNode().sample(uv)).normalize());
+  const ssrIntensity = uniform(settings.reflections ? 1 : 0);
+  const floorSSR = createFloorSSR({ colorNode: litColor, depthNode: ssrDepth, normalNode: ssrNormal, materialNode: ssrPrePass.getTextureNode('floorSSR'), camera, intensityNode: ssrIntensity });
+  const ssrColor = vec4(floorSSR.colorNode.rgb.mul(exposure), litColor.a);
+  const ssrTraa = traa(ssrColor, ssrDepth, ssrPrePass.getTextureNode('velocity'), camera);
+  ssrTraa.useSubpixelCorrection = false;
+  const ssrAO = ao(ssrDepth, ssrNormal, camera); ssrAO.useTemporalFiltering = true;
+  const ssrAOContext = builtinAOContext(ssrAO.getTextureNode().sample(screenUV).r);
+
   // From the lit scene's exposed radiance to the display.
   const grade = color => {
     // A cool cast: daylight on grey stone.
@@ -70,31 +88,50 @@ export function createPostProcessing(renderer, scene, camera, { settings, displa
     return renderOutput(vec4(filmicHDR(radiance, grading.saturation, grading.contrast, headroom), 1));
   };
   // With the occlusion, through TRAA; without, the multisampled pass as it is.
-  const outputs = { temporal: grade(traaPass), plain: grade(exposedColor) };
-  let aoOn = settings.ao;
+  const outputs = { temporal: grade(traaPass), plain: grade(exposedColor), ssrTemporal: grade(ssrTraa), ssrPlain: grade(ssrColor) };
+  const useSSR = () => settings.reflectionMethod === 'ssr' && settings.reflections && !settings.bakedLight ? settings.reflectionMethod : null;
+  let aoOn = settings.ao, ssrMode = useSSR();
+  const activeTraa = () => ssrMode === 'ssr' ? ssrTraa : traaPass;
   function setAO(on) {
+    activeTraa().clearViewOffset();
+    const nextSSR = useSSR();
+    if (nextSSR !== ssrMode || on !== aoOn) {
+      const nextTraa = nextSSR === 'ssr' ? ssrTraa : traaPass;
+      nextTraa.setSize(1, 1);
+    }
     aoOn = on;
-    scenePass.contextNode = on ? aoContext : null;
+    ssrMode = nextSSR;
+    scenePass.contextNode = on ? ssrMode ? ssrAOContext : aoContext : null;
     scenePass.options.samples = on ? 0 : samples;
     scenePass.needsUpdate = true;
-    pipeline.outputNode = on ? outputs.temporal : outputs.plain;
+    pipeline.outputNode = ssrMode === 'ssr' ? on ? outputs.ssrTemporal : outputs.ssrPlain : on ? outputs.temporal : outputs.plain;
     pipeline.needsUpdate = true;
   }
   function applyAO() {
-    gtao.radius.value = settings.aoRadius;
-    gtao.scale.value = settings.aoScale;
-    gtao.thickness.value = 1;
-    gtao.samples.value = settings.aoSamples;
-    gtao.resolutionScale = settings.aoResolution;
-    if (settings.ao !== aoOn) setAO(settings.ao);
+    for (const effect of [gtao, ssrAO]) {
+      effect.radius.value = settings.aoRadius;
+      effect.scale.value = settings.aoScale;
+      effect.thickness.value = 1;
+      effect.samples.value = settings.aoSamples;
+      effect.resolutionScale = settings.aoResolution;
+    }
+    if (settings.ao !== aoOn || ssrMode !== useSSR()) setAO(settings.ao);
   }
   setAO(aoOn);
   applyAO();
 
   return {
-    pipeline, scenePass, exposure, headroom, grading, gtao, traa: traaPass,
+    pipeline, scenePass, exposure, headroom, grading, gtao, ssrAO, traa: traaPass, floorSSR,
+    get activeTraa() { return activeTraa(); },
+    get activeReflection() { return ssrMode === 'ssr' ? floorSSR : null; },
     apply() {
-      exposure.value = toExposure(settings.ev100);
+      const nextExposure = toExposure(settings.ev100);
+      if (exposure.value !== nextExposure || floorSSR.effect.resolutionScale !== settings.reflectionScale) {
+        activeTraa().setSize(1, 1);
+      }
+      floorSSR.effect.resolutionScale = settings.reflectionScale;
+      ssrIntensity.value = settings.reflections ? 1 : 0;
+      exposure.value = nextExposure;
       for (const key of Object.keys(grading)) grading[key].value = settings[key];
       applyAO();
     },
