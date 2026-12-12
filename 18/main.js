@@ -36,6 +36,7 @@ export async function startExperiment() {
     statusText.textContent = text;
     if (progress !== null) statusLine.style.setProperty('--progress', progress);
   };
+  showStatus('Starting WebGPU…');
   if (!navigator.gpu) throw new Error('This experiment needs a WebGPU-capable browser.');
   const renderer = await createDisplayRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   const displayOutput = createDisplayOutput(renderer);
@@ -52,6 +53,7 @@ export async function startExperiment() {
   scene.background = new Color(0);
   const camera = new PerspectiveCamera(45, innerWidth / innerHeight, .1, 140);
 
+  showStatus('Raising the cathedral…');
   await nextFrame();
   // The procedural materials read a baked noise volume (noise-volume.js).
   bakeNoiseVolume(renderer);
