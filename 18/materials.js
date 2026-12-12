@@ -123,7 +123,13 @@ export function createStone() {
   const material = new MeshStandardNodeMaterial({ color: stoneAlbedo(0, new Color()), roughness: .85 });
   material.name = 'Limestone';
   const p = positionWorld, nWorld = normalWorldGeometry, n = nWorld.abs();
-  const w = n.pow(vec3(8)), plan = w.y.div(w.x.add(w.y).add(w.z)).toVar();
+  // Stone tags are assigned by the generator: 1 for shaft drums, 2 for
+  // vault webs. Their masonry must not change as the camera moves or the
+  // web's normal turns from upright to horizontal.
+  const masonry = varying(attribute('tag', 'vec4').x);
+  const drums = step(.5, masonry).mul(step(masonry, 1.5)).toVar();
+  const vault = step(1.5, masonry).mul(step(masonry, 2.5));
+  const w = n.pow(vec3(8)), plan = mix(w.y.div(w.x.add(w.y).add(w.z)), float(1), vault).toVar();
   // The pixel's size on the surface; detail about `size` across fades out as
   // the pixel grows past a quarter of it, or it sparkles (the noise volume's
   // mipmaps smooth the noise, not what is cut out of it at a threshold).
@@ -131,11 +137,11 @@ export function createStone() {
   const sharp = size => below(size * .25, size * .6, footprint);
   // Upright faces are laid out in the nearer of the two upright projections
   // (not a blend of both, which would cross two sets of joints at 45°), their
-  // courses at the same heights in both. Curved ones (a radius under about
-  // 2 m: the piers, the shafts) are drums, with no upright joints. Floors,
-  // ledges and vault webs are laid out in plan.
-  const curvature = fwidth(nWorld).length().div(fwidth(p).length().max(1e-6));
-  const flat = below(.4, .7, curvature).toVar();
+  // courses at the same heights in both. Piers and shafts use drums, with
+  // no upright joints. Estimating curvature from screen derivatives made
+  // them switch between drums and ashlar at triangle edges and grazing
+  // angles. Floors, ledges and vault webs are laid out in plan.
+  const flat = drums.oneMinus();
   // A face at 45° (the diagonal sides of the octagonal plinths) has n.x and
   // n.z equal, and which wins was decided by rounding that changes with the
   // camera: the whole face flipped between the two layouts (its joints and
@@ -155,12 +161,14 @@ export function createStone() {
     select(Y.toBed.lessThan(Y.toHead), vec3(0, 0, Y.awayBed), vec3(Y.awayHead, 0, 0)), plan).toVar();
   // A drum's id comes from its course alone, the same in both projections.
   const drum = mx_cell_noise_float(vec3(p.y.div(.42).floor(), 4, 3.5));
-  const id = mix(select(flat.greaterThan(.5), W.id, drum), Y.id, plan).toVar();
+  const id = mix(mix(mix(W.id, drum, drums), Y.id, plan), float(.5), carved).toVar();
   const u = mix(along, p.x, plan), v = mix(p.y, p.z, plan);
 
-  // Noise: broad and cloudy (running across the blocks), per block (offset
-  // by its id) and fine.
-  const q = p.add(vec3(id.mul(31.7), id.mul(17.3), id.mul(23.9)));
+  // Mineral variation is continuous in world space. Offsetting the noise
+  // by a random block id made it discontinuous at every joint; worse,
+  // blending those ids across a curved web swept through metres of noise,
+  // producing wavy camouflage. Only the subtle stone tone varies per block.
+  const q = p;
   const slant = turned.mul(p).toVar();
   const broad = noise(slant, .04).toVar(), cloud = noise(slant, .25).toVar(), block = noise(q, .3).toVar(), fine = noise(q, 2.4).toVar();
 
@@ -179,18 +187,26 @@ export function createStone() {
   // Each block a little lighter or darker, warmer or greyer; one in six a
   // darker, greyer stone from another bed.
   const odd = step(.83, id.mul(23.7).fract());
-  const tone = id.mul(.12).add(.94).mul(odd.mul(-.14).add(1)), hue = mix(vec3(1), vec3(.95, .99, 1.05), id.mul(57.1).fract().mul(.6).add(odd.mul(.4)));
+  const tone = id.mul(.06).add(.97).mul(odd.mul(-.05).add(1)), hue = mix(vec3(1), vec3(.98, 1, 1.02), id.mul(57.1).fract().mul(.6).add(odd.mul(.4)));
   // Stains across the blocks, broad and cloudy; within each block, its
   // bedding (thin layers, level as it lay in the quarry) and grain.
-  const mottle = mix(float(.8), float(1.12), spread(broad.r)).mul(mix(float(.86), float(1.08), spread(cloud.r)))
-    .mul(mix(float(.95), float(1.04), spread(noise(q.mul(vec3(.15, 1, .15)), 1.5).r)))
+  const mottle = mix(float(.94), float(1.04), spread(broad.r)).mul(mix(float(.94), float(1.04), spread(cloud.r)))
+    .mul(mix(float(.98), float(1.02), spread(noise(q.mul(vec3(.15, 1, .15)), 1.5).r)))
     .mul(mix(float(1), fine.g.mul(.12).add(.94), sharp(.01)));
   const y = p.y;
   const patina = smoothstep(.45, .65, noise(slant.mul(vec3(1, .35, 1)), .15).g).mul(below(2, 14, y).mul(.6).add(.4)).mul(aged).toVar();
   const soot = smoothstep(6, 30, y).mul(broad.r.mul(.1).add(.04)).add(max(nWorld.y.negate(), 0).mul(smoothstep(6, 26, y)).mul(.06)).mul(aged.mul(.8).add(.5)).toVar();
   // Streaks in both upright projections, weighed as the face turns between
   // them; seen from far off, their mean darkening instead of a shimmer.
-  const runs = streaks(p.z, y, 1).mul(w.x).add(streaks(p.x, y, 2).mul(w.z)).div(w.x.add(w.z).max(1e-6));
+  // Vaults have no rain runs, and distant faces only need their average.
+  // Avoid evaluating ten cell hashes per pixel where the result is hidden.
+  const runs = Fn(() => {
+    const amount = float(.033).toVar();
+    If(plan.lessThan(.999).and(sharp(.2).greaterThan(0)), () => {
+      amount.assign(streaks(p.z, y, 1).mul(w.x).add(streaks(p.x, y, 2).mul(w.z)).div(w.x.add(w.z).max(1e-6)));
+    });
+    return amount;
+  })();
   const streak = mix(float(.033), runs, sharp(.2)).mul(spread(cloud.g).mul(.8).add(.4)).mul(plan.oneMinus()).mul(aged.mul(.16).add(.04));
   const damp = below(.1, mix(float(.9), float(2.4), aged), y).mul(aged.mul(.15).add(.1)).mul(broad.g.mul(.6).add(.7));
   const touch = smoothstep(.55, .9, y).mul(below(1.6, 2.0, y)).mul(n.y.oneMinus()).mul(smoothstep(.35, .65, broad.g)).toVar();
@@ -198,13 +214,13 @@ export function createStone() {
 
   const grime = soot.add(streak).add(damp).clamp(0, .6);
   let stone = limestone.mul(tone).mul(hue).mul(mottle);
-  stone = mix(stone, vec3(.3, .32, .29), patina.mul(.6));
+  stone = mix(stone, vec3(.44, .45, .41), patina.mul(.25));
   stone = stone.mul(pit.mul(-.25).add(1)).mul(chip.mul(.08).add(1)).mul(touch.mul(-.22).add(1));
-  stone = mix(stone, vec3(.42, .4, .37), dust.mul(.6)).mul(grime.oneMinus());
+  stone = mix(stone, vec3(.42, .4, .37), dust.mul(.6)).mul(grime.oneMinus()).toVar();
   // Lime mortar, weathered with the stone and a shade darker than it (it
   // sits in its recess). Left light, it drew bright lines round every block
   // of the darkened stone, like light through cracks.
-  const mortar = mix(vec3(.62, .6, .55), vec3(.42, .41, .38), aged).mul(fine.g.mul(.2).add(.9)).mul(grime.mul(1.1).oneMinus().max(.15));
+  const mortar = stone.mul(.83).mul(fine.g.mul(.08).add(.96));
   const bare = mix(stone, mortar, joint);
   const bareRough = mix(block.g.mul(.1).add(.8).sub(touch.mul(.3)).add(dust.mul(.1)), float(.95), joint);
 
@@ -213,13 +229,31 @@ export function createStone() {
   // Paint 3: carved foliage (the frieze, the capitals): deep-cut leaves,
   // their lobes from the ridged noise, shadowed in the hollows.
   const foliage = step(2.5, paint).mul(carved.oneMinus()).toVar();
-  const leaf = smoothstep(.35, .75, noise(p, 1.3).a.mul(.6).add(fine.a.mul(.4))).toVar();
-  const cellSize = .8, sq = p.xz.div(cellSize), cell = sq.floor();
-  const centre = cell.add(vec2(mx_cell_noise_float(vec3(cell, 11)), mx_cell_noise_float(vec3(cell, 12))).mul(.6).add(.2)).mul(cellSize);
-  const d = p.xz.sub(centre), r = d.length(), starAngle = atan(d.y, d.x);
-  const starRadius = mix(float(.022), float(.075), cos(starAngle.mul(4)).abs().pow(5)).mul(mx_cell_noise_float(vec3(cell, 13)).mul(.5).add(.75));
-  const aaStar = fwidth(r).max(1e-4);
-  const star = below(starRadius.sub(aaStar), starRadius.add(aaStar), r).mul(blue);
+  // Paint is constant on every triangle, so these branches are coherent
+  // across the derivative quad. Plain walls need neither carved foliage
+  // nor the stars' hashes, trigonometry and extra texture read.
+  const leaf = Fn(() => {
+    const relief = float(0).toVar();
+    If(foliage.greaterThan(0), () => {
+      relief.assign(smoothstep(.35, .75, noise(p, 1.3).a.mul(.6).add(fine.a.mul(.4))));
+    });
+    return relief;
+  })().toVar();
+  // The painted tympana are vertical. Use the upright wall projection;
+  // world xz collapsed stars into long gold stripes. Reusing this frame
+  // also avoids fetching and interpolating UVs for every stone vertex.
+  const star = Fn(() => {
+    const amount = float(0).toVar();
+    If(blue.greaterThan(0), () => {
+      const paintedAt = vec2(along, p.y), cellSize = .8, sq = paintedAt.div(cellSize), cell = sq.floor();
+      const centre = cell.add(vec2(mx_cell_noise_float(vec3(cell, 11)), mx_cell_noise_float(vec3(cell, 12))).mul(.6).add(.2)).mul(cellSize);
+      const d = paintedAt.sub(centre), r = d.length(), starAngle = atan(d.y, d.x);
+      const starRadius = mix(float(.022), float(.075), cos(starAngle.mul(4)).abs().pow(5)).mul(mx_cell_noise_float(vec3(cell, 13)).mul(.5).add(.75));
+      const aaStar = fwidth(r).max(1e-4);
+      amount.assign(below(starRadius.sub(aaStar), starRadius.add(aaStar), r).mul(blue));
+    });
+    return amount;
+  })().toVar();
   const leafed = max(gilt, star).toVar();
   // Gold leaf squares (8 cm) with faint overlaps along their edges (no more
 // than a hint: stronger, they tiled the gilding like a bathroom wall).
@@ -236,11 +270,10 @@ export function createStone() {
   material.metalnessNode = gold;
   material.roughnessNode = mix(mix(bareRough, float(.86), blue), block.g.mul(.15).add(.3).add(seam.mul(.03)).add(soot.mul(.15)), gold);
   // The relief. A bump from screen-space derivatives turns any step in the
-  // height into a line of spikes, dashed by the 2×2 pixel quads, so what
-  // differs from block to block (its own undulation, grain and shells)
-  // falls to nothing at its joints, and the arrises, rounded over 8 mm,
-  // tilt the normal exactly instead (the slope of their profile, towards
-  // the joint). The mortar's recess is left to its colour.
+  // height into a line of spikes, dashed by the 2×2 pixel quads. Keep the
+  // undulation, grain and shells smooth, fading them at joints; the arrises,
+  // rounded over 8 mm, tilt the normal exactly instead (the slope of their
+  // profile, towards the joint). The mortar's recess is left to its colour.
   // The face: a gentle undulation from the broad noise (its finest octave
   // 20 cm), and over it a grain from the noise at 8 cm a period (features
   // of 5 mm and less), fading out as the pixel outgrows it, and not read at

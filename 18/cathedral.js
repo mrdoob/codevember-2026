@@ -39,7 +39,7 @@ export const NAVE = {
   clerestorySill: 26, clerestorySpring: 34, clerestoryRise: 5.6,
   vaultSpring: 30, vaultRise: 12.3,
   aisleSpring: 14, aisleRise: 5.7,
-  chapelSpring: 12.5, chapelRise: 5.5,
+  chapelSpring: 14, chapelRise: 4,
   pendulumBay: 3
 };
 
@@ -151,6 +151,7 @@ const ATTIC = [[.9, 0], [1, .035], [.9, .09], [.68, .11], [.48, .135], [.47, .16
 // their height needs (a capital 30 m up a third of it). A shaft against a
 // wall turns only through the angles a0 to a1 that stand clear of it.
 function shaft(b, cx, cz, r, y0, y1, { base = true, capital = true, seg = 20, a0 = 0, a1 = Math.PI * 2 } = {}) {
+  const previousTag = b.tag; b.tag = [1, 0, 0, 0]; // cylindrical masonry, independent of the view
   const part = (a1 - a0) / (Math.PI * 2);
   const round = (radius, y) => Math.max(3, Math.ceil(arcSegments(radius, Math.PI * 2, y, seg, 6) * part));
   b.lathe([[r, y0 + (base ? .32 : 0)], [r, y1 - (capital ? .55 : 0)]], cx, cz, round(r, y0), a0, a1);
@@ -161,6 +162,7 @@ function shaft(b, cx, cz, r, y0, y1, { base = true, capital = true, seg = 20, a0
     b.painted(3, () => b.lathe([[r, y], [r * 1.08, y + .04], [r, y + .07], [r * 1.05, y + .2], [r * 1.25, y + .36], [r * 1.5, y + .44]], cx, cz, n, a0, a1));
     b.lathe([[r * 1.5, y + .44], [r * 1.62, y + .45], [r * 1.62, y + .55], [r * 1.2, y + .55]], cx, cz, n, a0, a1);
   }
+  b.tag = previousTag;
 }
 
 function octagon(cx, cz, r) {
@@ -217,10 +219,30 @@ function pierCantonne(b, x, z, towards, along, { core = NAVE.pier, small = NAVE.
   shaft(b, x, z, core, .6, top, { seg: 28 });
   for (const dir of dirs) {
     const cx = x + dir[0] * d, cz = z + dir[1] * d, rises = dir === towards;
-    shaft(b, cx, cz, small, .6, rises ? vault : top, { seg: 12 });
+    // The back third lies inside the drum (or the upper arcade wall).
+    // Omitting it buys the missing aisle shafts without reducing visible detail.
+    const t = Math.atan2(dir[1], dir[0]);
+    shaft(b, cx, cz, small, .6, rises ? vault : top, { seg: 12, a0: t - 2.2, a1: t + 2.2 });
     if (!rises) continue;
     for (const y of [NAVE.frieze - .45, NAVE.clerestorySill - .25]) b.lathe([[small, y], [small + .06, y + .03], [small + .06, y + .14], [small, y + .17]], cx, cz, arcSegments(small + .06, Math.PI * 2, y, 12, 6));
     for (const o of [-.4, .4]) shaft(b, cx - dir[0] * .08 + along[0] * o, cz - dir[1] * .08 + along[1] * o, .13, top, vault, { base: false, seg: 10 });
+  }
+}
+
+// The intermediate piers of the double choir aisles carry four transverse
+// ribs and four diagonals: four main colonnettes alternating with slender
+// shafts, all below the aisle vault (Columbia's Amiens passage survey).
+function aislePier(b, x, z) {
+  const core = .55;
+  const shafts = Array.from({ length: 8 }, (_, k) => {
+    const t = k * Math.PI / 4, r = k % 2 ? .11 : .19, d = core + r * .35;
+    return { x: x + Math.cos(t) * d, z: z + Math.sin(t) * d, r };
+  });
+  footing(b, [[x, z, core + baseReach(core)], ...shafts.map(s => [s.x, s.z, s.r + baseReach(s.r)])], .45, .6);
+  shaft(b, x, z, core, .6, NAVE.aisleSpring, { seg: 24 });
+  for (const s of shafts) {
+    const t = Math.atan2(s.z - z, s.x - x);
+    shaft(b, s.x, s.z, s.r, .6, NAVE.aisleSpring, { seg: s.r > .15 ? 12 : 8, a0: t - 2.2, a1: t + 2.2 });
   }
 }
 
@@ -258,8 +280,8 @@ function respond(b, x, z, dir, top, { face = .1, arc = Math.PI } = {}) {
 // ribs to the side's two corners and a ridge rising gently to the boss.
 // Rectangles give quadripartite vaults; the apse, the ambulatory and the
 // chapels use the same fan. `sides[k]` (corner k to k + 1): { rise, rib:
-// 'transverse' | 'wall' | null, open } — an open side has no web (the apse's
-// chord). Corner ribs are drawn unless `noRib` lists the corner. Returns the
+// 'transverse' | 'wall' | null, open, halfEdges } — an open side has no
+// web; halfEdges matches the two radial webs on the other side of a chord. Corner ribs are drawn unless `noRib` lists the corner. Returns the
 // webs' surface functions, for ribs laid on them (the crossing's star).
 // Webs have no silhouette (the ribs cover their edges and seams, 17 cm
 // either side), so they may sag four times the tolerance, up to 8 cm;
@@ -272,6 +294,11 @@ function vault(b, { corners, boss, ys, crown, sides, noRib = [], fine = false })
   const towards = p => [air[0] - p[0], air[1] - p[1], air[2] - p[2]];
   const ridge = (start, v) => start + (rise - start) * v * (2 - v);
   const webs = [];
+  // Every web meeting on a diagonal must sample that curve at the same
+  // parameters, including asymmetric bays at the crossing and chapels.
+  const sag = fine ? tolerance(ys) : Math.min(.08, 4 * tolerance(ys));
+  const cut = (r, angle, error, max, min) => Math.max(min, Math.min(max, Math.ceil(angle / Math.sqrt(8 * error / r))));
+  const nv = Math.max(...diag.map(a => cut(a.rho, 1.5 * a.angle, sag, 14, 4)));
   for (let k = 0; k < n; k++) {
     const side = sides[k];
     if (!side || side.open) continue;
@@ -285,9 +312,14 @@ function vault(b, { corners, boss, ys, crown, sides, noRib = [], fine = false })
     };
     // Across: the boundary arch, an even count so its apex is a vertex. Up:
     // the diagonal arches, sampled evenly in plan (steepest at the springing).
-    const sag = fine ? tolerance(ys) : Math.min(.08, 4 * tolerance(ys)), cut = (r, angle, max, min) => Math.max(min, Math.min(max, Math.ceil(angle / Math.sqrt(8 * sag / r))));
-    const nu = 2 * cut(boundary.rho, boundary.angle, 9, 3), nv = cut(Math.max(diag[ka].rho, diag[kb].rho), 1.5 * Math.max(diag[ka].angle, diag[kb].angle), 14, 4);
+    // Shared transverse arches use one tolerance on both sides. The
+    // crossing's finer interior must not change its boundary tessellation.
+    const nu = side.halfEdges
+      ? 2 * cut(boundary.rho, 1.5 * boundary.angle, Math.min(.08, 4 * tolerance(ys)), 14, 4)
+      : 2 * cut(boundary.rho, boundary.angle, Math.min(.08, 4 * tolerance(ys)), 9, 3);
+    const previousTag = b.tag; b.tag = [2, 0, 0, 0]; // vault masonry
     b.surface(S, nu, nv, towards);
+    b.tag = previousTag;
     webs.push(S);
     if (side.rib) {
       const mid = lerp2(A, B, .5), H = [(B[0] - A[0]) / (2 * half), 0, (B[1] - A[1]) / (2 * half)];
@@ -397,7 +429,7 @@ function rose(b, F, cy, w, r) {
 // frieze, triforium, clerestory; mouldings, tracery, glass, and the passage
 // behind the triforium. Full bays (7.3 m) get the Amiens design; the narrow
 // bays of the apse one triforium unit and a two-light window.
-function elevation(b, glass, F, L, { glazedTriforium = false } = {}) {
+function elevation(b, glass, F, L, { glazedTriforium = false, gabledTriforium = false } = {}) {
   const n = NAVE, hb = L / 2, wide = L > 5;
   const top = n.vaultSpring + 11.6;
   const arcade = arch(hb - (wide ? n.pier + .17 : .62), wide ? n.arcadeRise : 3.8);
@@ -428,6 +460,14 @@ function elevation(b, glass, F, L, { glazedTriforium = false } = {}) {
   const tw = main + .12;
   for (const c of units) {
     mould(b, arch(unitHalf, n.triforiumRise), F, c, n.triforiumSpring, main, toMain, rollProfile, .02, 12);
+    // Renaud de Cormont's choir has pointed gables over the triforium,
+    // unlike the plain arch hoods of the nave and transept. Two straight
+    // mouldings keep this distinctive silhouette inexpensive at 25 m up.
+    if (gabledTriforium) for (const s of [-1, 1]) {
+      const width = unitHalf + .12, y0 = n.triforiumSpring - .15, y1 = n.clerestorySill - .12;
+      const normal = unit([s * F.U3[0] * (y1 - y0), width, s * F.U3[2] * (y1 - y0)]);
+      b.sweep(linePath(F.at(c + s * width, y0, main - .08), F.at(c, y1, main - .08), normal, F.W3), barProfile(.065, y0));
+    }
     const lights = wide ? [-1, 0, 1] : [-.5, .5];
     for (const l of lights) archBar(b, F, arch(.45, .7), c + l, n.triforiumSpring - .55, tw, .05, 8);
     for (let k = 0; k < lights.length - 1; k++) {
@@ -599,7 +639,7 @@ export function buildCathedral({ Builder = MeshBuilder } = {}) {
       pierCantonne(b, x, z, v, [-v[1], v[0]]);
       piers.push([x, z, 1.3]);
     } else if (L.length === 4) {
-      pierCantonne(b, x, z, null, [1, 0], { core: .55, small: .19, top: n.aisleSpring });
+      aislePier(b, x, z);
       piers.push([x, z, 1.0]);
     } else if (out.length && out.length < 4) {
       const inside = around.filter(c => c.t !== '.'), v = unit([inside.reduce((s, c) => s + c.x, 0), inside.reduce((s, c) => s + c.z, 0)]);
@@ -624,7 +664,7 @@ export function buildCathedral({ Builder = MeshBuilder } = {}) {
     const centreC = [c[0] * M + M / 2 - mid[0], c[1] * M + M / 2 - mid[1]];
     const toC = nrm[0] * centreC[0] + nrm[1] * centreC[1] > 0 ? nrm : [-nrm[0], -nrm[1]], toA = [-toC[0], -toC[1]];
     const b = at(mid[0], mid[1]);
-    if (ta + tc === 'HL' || ta + tc === 'LH') elevation(b, glass, frame(mid, U, ta === 'L' ? toA : toC), M, { glazedTriforium: mid[1] > 0 });
+    if (ta + tc === 'HL' || ta + tc === 'LH') elevation(b, glass, frame(mid, U, ta === 'L' ? toA : toC), M, { glazedTriforium: mid[1] > 0, gabledTriforium: mid[1] > 2 * M });
     else if (ta + tc === 'L.' || ta + tc === '.L') outerWall(b, glass, frame(mid, U, ta === '.' ? toA : toC), M, { height: d.aisleCrown + 1.5, sill: 6.8, spring: 13.6, rise: 3.6, half: 2.1 });
   };
   for (let i = -4; i <= 4; i++) for (let j = -7; j <= 5; j++) edge([i * M, j * M], [i * M, (j + 1) * M], [i - 1, j], [i, j]);
@@ -640,23 +680,32 @@ export function buildCathedral({ Builder = MeshBuilder } = {}) {
   // a wall rib; between bays a transverse rib, drawn by one bay of the two.
   const ribT = draw => ({ inset: 0, rise: n.vaultRise - .3, rib: draw ? 'transverse' : null });
   const ribW = { inset: n.wall / 2, rise: 10.6, rib: 'wall' }, ribF = { inset: n.outerWall / 2, rise: 10.6, rib: 'wall' };
-  const highVault = (x0, z0, x1, z1, [S, E, N, W], fine = false) => vault(at((x0 + x1) / 2, (z0 + z1) / 2), {
-    corners: [[x0 + W.inset, z0 + S.inset], [x1 - E.inset, z0 + S.inset], [x1 - E.inset, z1 - N.inset], [x0 + W.inset, z1 - N.inset]],
-    boss: [(x0 + x1) / 2, (z0 + z1) / 2], ys: n.vaultSpring, crown: d.crown, sides: [S, E, N, W], fine
-  });
+  const highVault = (x0, z0, x1, z1, [S, E, N, W], { fine = false, crossingSide = -1 } = {}) => {
+    const corners = [[x0 + W.inset, z0 + S.inset], [x1 - E.inset, z0 + S.inset], [x1 - E.inset, z1 - N.inset], [x0 + W.inset, z1 - N.inset]];
+    // At the crossing the side walls finish inside its broad piers. Let
+    // the adjoining shell reach the same springing points as the crossing,
+    // instead of leaving a crescent between two different-width arches.
+    if (crossingSide === 0) { corners[0][0] = x0; corners[1][0] = x1; }
+    if (crossingSide === 1) { corners[1][1] = z0; corners[2][1] = z1; }
+    if (crossingSide === 2) { corners[2][0] = x1; corners[3][0] = x0; }
+    if (crossingSide === 3) { corners[3][1] = z1; corners[0][1] = z0; }
+    return vault(at((x0 + x1) / 2, (z0 + z1) / 2), {
+      corners, boss: [(x0 + x1) / 2, (z0 + z1) / 2], ys: n.vaultSpring, crown: d.crown, sides: [S, E, N, W], fine
+    });
+  };
   for (let j = -7; j <= 5; j++) {
     if (j === 0 || j === 1) continue;
-    const south = j === -7 ? ribF : ribT(j !== 2), north = ribT(j === 5);
-    highVault(-M, j * M, M, (j + 1) * M, [south, ribW, north, ribW]);
+    const south = j === -7 ? ribF : ribT(j !== 2), north = { ...ribT(j === 5), halfEdges: j === 5 };
+    highVault(-M, j * M, M, (j + 1) * M, [south, ribW, north, ribW], { crossingSide: j === -1 ? 2 : j === 2 ? 0 : -1 });
   }
   for (const s of [-1, 1]) for (let k = 1; k <= 3; k++) {
     const x0 = Math.min(s * k * M, s * (k + 1) * M), x1 = x0 + M;
     const inward = ribT(k > 1), outward = k === 3 ? ribF : ribT(false);
-    highVault(x0, 0, x1, 2 * M, s > 0 ? [ribW, outward, ribW, inward] : [ribW, inward, ribW, outward]);
+    highVault(x0, 0, x1, 2 * M, s > 0 ? [ribW, outward, ribW, inward] : [ribW, inward, ribW, outward], { crossingSide: k === 1 ? (s > 0 ? 3 : 1) : -1 });
   }
   // The crossing: quadripartite with tiercerons and liernes, a star, and
   // small bosses where they meet.
-  const webs = highVault(-M, 0, M, 2 * M, [ribT(true), ribT(true), ribT(true), ribT(true)], true);
+  const webs = highVault(-M, 0, M, 2 * M, [ribT(true), ribT(true), ribT(true), ribT(true)], { fine: true });
   const cb = at(0, M);
   for (const S of webs) {
     surfaceRib(cb, S, t => [t * .5, t * .62]);
@@ -687,14 +736,14 @@ export function buildCathedral({ Builder = MeshBuilder } = {}) {
   // ambulatory round it; the radiating chapels beyond.
   const [ax, az] = d.apse, sides = n.apseSides;
   const ring = (r, k) => { const t = Math.PI * k / sides; return [ax + Math.cos(t) * r, az + Math.sin(t) * r]; };
-  for (let k = 1; k < sides; k++) {
+  for (let k = 0; k <= sides; k++) {
     const [x, z] = ring(M, k), v = unit([ax - x, az - z]);
     pierCantonne(at(x, z), x, z, v, [-v[1], v[0]], { core: .55, small: .2 });
     piers.push([x, z, 1.1]);
   }
   for (let k = 0; k < sides; k++) {
     const P = ring(M, k), Q = ring(M, k + 1), mid = lerp2(P, Q, .5), L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
-    elevation(at(mid[0], mid[1]), glass, frame(mid, [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L], unit([mid[0] - ax, mid[1] - az])), L, { glazedTriforium: true });
+    elevation(at(mid[0], mid[1]), glass, frame(mid, [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L], unit([mid[0] - ax, mid[1] - az])), L, { glazedTriforium: true, gabledTriforium: true });
   }
   vault(at(ax, az + M / 2), {
     corners: Array.from({ length: sides + 1 }, (_, k) => ring(M - n.wall / 2, k)), boss: [ax, az], ys: n.vaultSpring, crown: d.crown - .3,
@@ -702,30 +751,31 @@ export function buildCathedral({ Builder = MeshBuilder } = {}) {
   });
   for (let k = 0; k <= sides; k++) {
     const [x, z] = ring(2 * M, k), v = unit([ax - x, az - z]);
-    if (k === 0 || k === sides) pierCantonne(at(x, z), x, z, null, [0, 1], { core: .55, small: .19, top: n.aisleSpring });
+    if (k === 0 || k === sides) aislePier(at(x, z), x, z);
     else respond(at(x, z), x, z, v, n.aisleSpring);
     piers.push([x, z, 1.0]);
   }
-  const ambInner = M + n.wall / 2, ambOuter = 2 * M - n.outerWall / 2;
+  // Chapel mouths are open: the outer springing is on the pier axes,
+  // not inset as though there were a wall across each opening.
+  const ambInner = M + n.wall / 2, ambOuter = 2 * M;
+  const chapelMouthRise = n.chapelSpring + n.chapelRise - .4 - n.aisleSpring;
   pave([[2 * M, az], ...Array.from({ length: sides - 1 }, (_, k) => ring(2 * M, k + 1)), [-2 * M, az]]);
   for (let k = 0; k < sides; k++) {
     const a = ring(ambInner, k), b2 = ring(ambInner, k + 1), c = ring(ambOuter, k + 1), e = ring(ambOuter, k), boss = ring(1.5 * M, k + .5);
     vault(at(boss[0], boss[1]), {
       corners: [a, b2, c, e], boss, ys: n.aisleSpring, crown: d.aisleCrown,
-      sides: [{ rise: 4.6, rib: 'wall' }, { rise: n.aisleRise - .3, rib: k === sides - 1 ? 'transverse' : null }, { rise: 4.4, rib: 'wall' }, { rise: n.aisleRise - .3, rib: 'transverse' }]
+      sides: [{ rise: 4.6, rib: 'wall' }, { rise: n.aisleRise - .3, rib: k === sides - 1 ? 'transverse' : null }, { rise: chapelMouthRise, rib: 'transverse' }, { rise: n.aisleRise - .3, rib: 'transverse' }]
     });
     // The chapel: an apsidiole of five sides of an octagon (the axial chapel
     // a straight bay deeper), opening off the ambulatory.
     const P = ring(2 * M, k), Q = ring(2 * M, k + 1), mid = lerp2(P, Q, .5), half = Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 2;
     const o = unit([mid[0] - ax, mid[1] - az]), along = [(Q[0] - P[0]) / (2 * half), (Q[1] - P[1]) / (2 * half)];
-    const deep = k === 3 ? 6.5 : 0, R = half * 1.05, push = deep + .4, centre = [mid[0] + o[0] * push, mid[1] + o[1] * push];
+    const deep = k === 3 ? 6.5 : 0, R = half * (deep ? 1 : 1.05), push = deep + .4, centre = [mid[0] + o[0] * push, mid[1] + o[1] * push];
     const outline = [P];
-    if (deep) outline.push([P[0] + o[0] * push, P[1] + o[1] * push]);
     for (let m = 0; m <= 4; m++) {
       const t = -Math.PI / 2 + Math.PI * m / 4, ct = Math.cos(t), st = Math.sin(t);
       outline.push([centre[0] + (o[0] * ct + along[0] * st) * R, centre[1] + (o[1] * ct + along[1] * st) * R]);
     }
-    if (deep) outline.push([Q[0] + o[0] * push, Q[1] + o[1] * push]);
     outline.push(Q);
     for (let m = 0; m + 1 < outline.length; m++) {
       const A = outline[m], B = outline[m + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]);
@@ -735,10 +785,26 @@ export function buildCathedral({ Builder = MeshBuilder } = {}) {
       outerWall(at(mm[0], mm[1]), glass, frame(mm, U, out), L, { height: n.chapelSpring + n.chapelRise + 1.5, sill: 4.2, spring: 11.2, rise: 2.4, half: Math.max(.5, Math.min(1.1, L / 2 - .45)), dado: false, lights: L > 3.2 ? 2 : 1 });
     }
     const inner = outline.slice(1, -1).map(p => lerp2(p, centre, n.outerWall / 2 / Math.hypot(p[0] - centre[0], p[1] - centre[1])));
-    vault(at(centre[0], centre[1]), {
-      corners: [P, ...inner, Q], boss: centre, ys: n.chapelSpring, crown: n.chapelSpring + n.chapelRise,
-      sides: [...[P, ...inner].map(() => ({ rise: 3.4, rib: 'wall' })), { rise: n.chapelRise - .4, rib: 'transverse' }]
-    });
+    if (deep) {
+      // The Lady chapel has a straight bay before its polygonal apse.
+      // Fanning the entire extension to one distant boss makes its long,
+      // low circular ribs overshoot the crown and fold back down.
+      const chordRise = n.aisleRise - .3;
+      vault(at(...lerp2(mid, centre, .5)), {
+        corners: [P, Q, inner.at(-1), inner[0]], boss: lerp2(mid, centre, .5), ys: n.aisleSpring, crown: d.aisleCrown,
+        sides: [{ rise: chapelMouthRise, rib: null }, { rise: 3.4, rib: 'wall' }, { rise: chordRise, rib: 'transverse', halfEdges: true }, { rise: 3.4, rib: 'wall' }]
+      });
+      vault(at(centre[0], centre[1]), {
+        corners: inner, boss: centre, ys: n.aisleSpring, crown: n.aisleSpring + chordRise,
+        sides: [...inner.slice(1).map(() => ({ rise: 3.4, rib: 'wall' })), { open: true }], noRib: [0, inner.length - 1]
+      });
+      walkable.push({ rect: [Math.min(P[0], Q[0]) + .9, mid[1] - 1.2, Math.max(P[0], Q[0]) - .9, centre[1]] });
+    } else {
+      vault(at(centre[0], centre[1]), {
+        corners: [P, ...inner, Q], boss: centre, ys: n.chapelSpring, crown: n.chapelSpring + n.chapelRise,
+        sides: [...[P, ...inner].map(() => ({ rise: 3.4, rib: 'wall' })), { rise: chapelMouthRise, rib: null }]
+      });
+    }
     pave(outline);
     walkable.push({ circle: [centre[0], centre[1], R - .9] });
   }
