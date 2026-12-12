@@ -274,7 +274,7 @@ export async function startExperiment() {
     post?.apply();
     return mode;
   }
-  const reflectionMode = params.get('reflection') || 'fixed';
+  const reflectionMode = params.get('reflection') || 'temporal';
   setReflectionMode(reflectionMode, ['fixed', 'pyramid', 'temporal', 'reference'].includes(reflectionMode)
     ? { depthStrength: 1, distribution: 'ggx', ...(reflectionMode === 'fixed' ? { samples: 64 } : {}) }
     : {});

@@ -1,6 +1,7 @@
 {
   "date": "2026-12-12",
-  "decision": "64 deterministic samples, reflection depth, normalized truncated GGX-slope kernel; full reflection resolution",
+  "decision": "Reflection temporal filter with the missing-depth fix, reflection depth and normalized truncated GGX-slope kernel; full-resolution capture and half-resolution temporal layers. Selected after lateral comparisons and the controlled path-traced reference.",
+  "initialDecision": "64 deterministic samples, reflection depth, normalized truncated GGX-slope kernel; full reflection resolution",
   "environment": {
     "width": 960,
     "height": 640,
