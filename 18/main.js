@@ -4,6 +4,7 @@ import { buildCathedral, pendulumAnchor, crossingAnchor, derived, NAVE, M, BOUND
 import { createStone, createPlainStone, createFloor, createGlass, stainedGlass, createOak, createBrass, glassGlow, probe, crossingProbe, withProbe, floorReflection, weathering, stoneAlbedo, grisailleGlass } from './materials.js';
 import { reflector } from 'three/tsl';
 import { createFloorReflection } from './floor-reflection.js';
+import { createTemporalFloorReflection } from './reflection-temporal.js';
 import { bakeNoiseVolume } from './noise-volume.js';
 import { createPendulum, CROSSING_SWING, loopTiming } from './pendulum.js';
 import { createPostProcessing } from './post-processing.js';
@@ -255,10 +256,10 @@ export async function startExperiment() {
   // work. The developer comparison uses exactly the same baked scene/camera.
   const reflectionVariants = new Map([['baseline:{}', { material: materials.floor, filter: reflectionFilter }]]);
   function setReflectionMode(mode, options = {}) {
-    if (!['baseline', 'fixed', 'pyramid', 'probe', 'reference'].includes(mode)) throw new Error(`Unknown reflection mode: ${mode}`);
+    if (!['baseline', 'fixed', 'pyramid', 'temporal', 'probe', 'reference'].includes(mode)) throw new Error(`Unknown reflection mode: ${mode}`);
     const key = `${mode}:${JSON.stringify(options)}`;
     if (!reflectionVariants.has(key)) {
-      const filter = mode === 'probe' ? null : createFloorReflection(reflection, { ...options, mode });
+      const filter = mode === 'probe' ? null : mode === 'temporal' ? createTemporalFloorReflection(reflection, options) : createFloorReflection(reflection, { ...options, mode });
       const material = mode === 'probe' ? withProbe(createFloor(anchor), floorReflection) : createFloor(anchor, filter);
       material.lightMapNode = bake.node;
       reflectionVariants.set(key, { material, filter });
@@ -272,7 +273,7 @@ export async function startExperiment() {
     return mode;
   }
   const reflectionMode = params.get('reflection') || 'fixed';
-  setReflectionMode(reflectionMode, ['fixed', 'pyramid', 'reference'].includes(reflectionMode)
+  setReflectionMode(reflectionMode, ['fixed', 'pyramid', 'temporal', 'reference'].includes(reflectionMode)
     ? { depthStrength: 1, distribution: 'ggx', ...(reflectionMode === 'fixed' ? { samples: 64 } : {}) }
     : {});
   settings.bakedLight = params.get('view') === 'light';
