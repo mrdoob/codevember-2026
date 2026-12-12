@@ -11,6 +11,8 @@ const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const SAMPLES = 8;
 // A 1.3-alpha GGX slope produces the existing 2.6-alpha ray-angle support.
 const LOBE_LIMIT = 1.3;
+// Finite half-float sentinel: invalid history must not resemble a real hit.
+const INVALID_DISTANCE = 65504;
 
 export function createTemporalFloorReflection(reflection, {
   resolutionScale = .5, depth = false, depthStrength: initialDepthStrength = depth ? 1 : 0,
@@ -32,11 +34,16 @@ export function createTemporalFloorReflection(reflection, {
   const previousMatrix = new Matrix4(), currentMatrix = new Matrix4(), previousOrigin = new Vector3();
   let valid = false, rendererState;
 
-  const worldPosition = coordinate => {
+  const reflectionHit = coordinate => {
     const z = sourceDepth.sample(coordinate).r;
     const clip = vec4(coordinate.x.mul(2).sub(1), coordinate.y.mul(-2).add(1), z, 1);
     const world = inverseViewProjection.mul(clip).toVar();
-    return world.xyz.div(world.w);
+    // With the oblique mirror projection, clear depth can unproject behind
+    // the eye. It is a missing/distant sample, never a contact with the floor.
+    // The homogeneous ray keeps its angle valid even at infinite distance.
+    const direction = world.xyz.sub(mirrorPosition.mul(world.w)).toVar();
+    const valid = z.lessThan(.999999).and(world.w.greaterThan(1e-6)).and(direction.y.greaterThan(0));
+    return { position: world.xyz.div(world.w.abs().max(1e-6)), direction, valid };
   };
   const target = name => {
     const result = new RenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType });
@@ -51,13 +58,13 @@ export function createTemporalFloorReflection(reflection, {
     const sampleMaterial = new NodeMaterial();
     sampleMaterial.name = `Floor stochastic layer ${roughness}`;
     sampleMaterial.fragmentNode = Fn(() => {
-      const coordinate = uv(), hit = worldPosition(coordinate).toVar();
+      const coordinate = uv(), surface = reflectionHit(coordinate), hit = surface.position.toVar();
       const ray = hit.sub(mirrorPosition).toVar(), distance = ray.length().max(.001).toVar();
-      const cosine = ray.y.abs().div(distance).clamp(.05, 1);
+      const cosine = surface.direction.y.abs().div(surface.direction.length().max(1e-6)).clamp(.05, 1);
       // The ray passes from the mirrored eye through the floor to the object.
       // Its fraction beyond the plane controls contact hardening.
       const floorFraction = planeY.sub(mirrorPosition.y).div(ray.y.max(.001)).clamp(0, 1);
-      const ratio = mix(float(.6), floorFraction.oneMinus(), depthStrength);
+      const ratio = mix(float(.6), surface.valid.select(floorFraction.oneMinus(), float(1)), depthStrength);
       const radius = projectionY.mul(roughness * roughness * 1.3).mul(ratio);
       const aspect = vec2(sourceSize.y.div(sourceSize.x), 1).mul(radius);
       const level = radius.mul(sourceSize.y).mul(cosine.pow(.75)).mul(.4).max(1).log2();
@@ -75,14 +82,14 @@ export function createTemporalFloorReflection(reflection, {
         const direction = axis.mul(cos(angle)).add(vec2(axis.y.negate(), axis.x).mul(sin(angle).mul(cosine)));
         sum.addAssign(source.sample(coordinate.add(direction.mul(aspect).mul(radial))).level(level).rgb);
       }
-      return vec4(sum.div(SAMPLES), distance);
+      return vec4(sum.div(SAMPLES), surface.valid.select(distance.min(INVALID_DISTANCE - 32), float(INVALID_DISTANCE)));
     })();
 
     const resolveMaterial = new NodeMaterial();
     resolveMaterial.name = `Floor temporal resolve ${roughness}`;
     resolveMaterial.fragmentNode = Fn(() => {
       const coordinate = uv(), currentValue = currentTexture.sample(coordinate).toVar();
-      const hit = worldPosition(coordinate).toVar();
+      const surface = reflectionHit(coordinate), hit = surface.position.toVar();
       const previousClip = previousViewProjection.mul(vec4(hit, 1)).toVar();
       const previousUV = previousClip.xy.div(previousClip.w).mul(vec2(.5, -.5)).add(.5).toVar();
       const previousValue = historyTexture.sample(previousUV).toVar();
@@ -93,8 +100,9 @@ export function createTemporalFloorReflection(reflection, {
       const depthError = previousValue.a.sub(expectedDistance).abs();
       const inside = previousUV.x.greaterThan(0).and(previousUV.x.lessThan(1))
         .and(previousUV.y.greaterThan(0)).and(previousUV.y.lessThan(1))
-        .and(previousClip.w.greaterThan(0)).and(sourceDepth.sample(coordinate).r.lessThan(.999999));
-      const accepted = inside.and(depthError.lessThan(max(.08, expectedDistance.mul(.012)))).and(historyValid.greaterThan(.5));
+        .and(previousClip.w.greaterThan(0)).and(surface.valid);
+      const accepted = inside.and(previousValue.a.lessThan(INVALID_DISTANCE))
+        .and(depthError.lessThan(max(.08, expectedDistance.mul(.012)))).and(historyValid.greaterThan(.5));
       const lo = currentValue.rgb.toVar(), hi = currentValue.rgb.toVar();
       // Clamp history to current local radiance, keeping high-contrast windows
       // responsive without mixing floor diffuse colour into the denoiser.
