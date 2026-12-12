@@ -54,6 +54,27 @@ const stripes = (x, half, w) => {
   return integral(x.add(w.mul(.5))).sub(integral(x.sub(w.mul(.5)))).div(w);
 };
 
+// Average the rough shoulder on each side of a paving joint over a pixel.
+// It is full strength for 4 mm, then falls to zero with a smoothstep by
+// 20 mm. Its integral over one tile is 24 mm, including both shoulders.
+function slabShoulder(distance, across, tile) {
+  const width = fwidth(across).max(1e-6), half = width.mul(.5);
+  const integral = x => {
+    const period = x.div(tile).add(.5).floor();
+    const local = x.sub(period.mul(tile)), d = local.abs();
+    const t = d.sub(.004).div(.016).clamp(0, 1);
+    const t3 = t.mul(t).mul(t);
+    const ramp = t.sub(t3).add(t3.mul(t).mul(.5)); // integral of 1 - smoothstep(t)
+    const area = d.min(.004).add(ramp.mul(.016));
+    return period.mul(.024).add(local.sign().mul(area));
+  };
+  const coverage = integral(distance.add(half)).sub(integral(distance.sub(half))).div(width).clamp(0, 1);
+  // A resolved corner takes the rougher shoulder. Across many joints the
+  // two directions both contribute, with their overlap counted only once.
+  const both = coverage.x.add(coverage.y).sub(coverage.x.mul(coverage.y));
+  return mix(max(coverage.x, coverage.y), both, smoothstep(.008, .04, min(width.x, width.y)));
+}
+
 // Half the width of the stone's mortar joints, in metres.
 const JOINT = .004;
 
@@ -355,7 +376,7 @@ export function createFloor(centre, reflection = null) {
   // Slabs laid on the diagonal.
   const diagonal = vec2(p.x.add(p.y), p.y.sub(p.x)).mul(Math.SQRT1_2);
   const tile = .72, q = diagonal.div(tile), slab = q.floor(), f = q.fract().mul(tile);
-  const toX = min(f.x, float(tile).sub(f.x)), toY = min(f.y, float(tile).sub(f.y)), edge = min(toX, toY);
+  const toX = min(f.x, float(tile).sub(f.x)), toY = min(f.y, float(tile).sub(f.y));
   const id = mx_cell_noise_float(vec3(slab, 4)).toVar();
   const dark = slab.x.add(slab.y).mul(.5).fract().mul(2).toVar(); // chequer parity, negative-safe
   const joint = max(band(toX, .0015, diagonal.x), band(toY, .0015, diagonal.y));
@@ -380,7 +401,8 @@ export function createFloor(centre, reflection = null) {
   const walked = max(aisle, traffic.mul(2.5));
   const patches = smoothstep(.35, .65, noise(vec3(p.mul(.6), 7), .5).r);
   const scuffs = smoothstep(.5, .75, noise(vec3(p.mul(vec2(3, .8)), 2), .5).g).mul(traffic);
-  const polish = float(.11).add(id.mul(.04)).add(fineField.g.mul(.04)).add(walked.mul(patches).mul(.08)).add(scuffs.mul(.1)).add(below(.004, .02, edge).mul(.05));
+  const shoulder = slabShoulder(vec2(toX, toY), diagonal, tile);
+  const polish = float(.11).add(id.mul(.04)).add(fineField.g.mul(.04)).add(walked.mul(patches).mul(.08)).add(scuffs.mul(.1)).add(shoulder.mul(.05));
 
   const d = p.sub(c);
   // The labyrinth, as laid in the nave in 1288 (re-laid 1894): an octagon
