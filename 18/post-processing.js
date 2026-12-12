@@ -5,6 +5,7 @@ import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { filmicHDR } from './display-transform.js';
 import { createFloorSSR } from './reflection-ssr.js';
+import { createStochasticFloorSSR } from './reflection-stochastic-ssr.js';
 
 // One lit pass — the baked light, the reflection probe, the floor's planar
 // reflection come in through the materials — then bloom on the windows and
@@ -72,6 +73,19 @@ export function createPostProcessing(renderer, scene, camera, { settings, displa
   const ssrColor = vec4(floorSSR.colorNode.rgb.mul(exposure), litColor.a);
   const ssrTraa = traa(ssrColor, ssrDepth, ssrPrePass.getTextureNode('velocity'), camera);
   ssrTraa.useSubpixelCorrection = false;
+  // Denoise in exposure-scaled linear HDR: the stock denoiser's luminance
+  // rejection thresholds are intended for this scale, not physical radiance.
+  const exposedSSRInput = sample(coordinate => {
+    const color = litColor.sample(coordinate);
+    return vec4(color.rgb.mul(exposure), color.a);
+  });
+  const stochasticSSR = createStochasticFloorSSR({
+    colorNode: exposedSSRInput, depthNode: ssrDepth, normalNode: ssrNormal,
+    packedNormalNode: ssrPrePass.getTextureNode(), velocityNode: ssrPrePass.getTextureNode('velocity'),
+    materialNode: ssrPrePass.getTextureNode('floorSSR'), camera, intensityNode: ssrIntensity
+  });
+  const stochasticTraa = traa(stochasticSSR.colorNode, ssrDepth, ssrPrePass.getTextureNode('velocity'), camera);
+  stochasticTraa.useSubpixelCorrection = false;
   const ssrAO = ao(ssrDepth, ssrNormal, camera); ssrAO.useTemporalFiltering = true;
   const ssrAOContext = builtinAOContext(ssrAO.getTextureNode().sample(screenUV).r);
 
@@ -88,15 +102,17 @@ export function createPostProcessing(renderer, scene, camera, { settings, displa
     return renderOutput(vec4(filmicHDR(radiance, grading.saturation, grading.contrast, headroom), 1));
   };
   // With the occlusion, through TRAA; without, the multisampled pass as it is.
-  const outputs = { temporal: grade(traaPass), plain: grade(exposedColor), ssrTemporal: grade(ssrTraa), ssrPlain: grade(ssrColor) };
-  const useSSR = () => settings.reflectionMethod === 'ssr' && settings.reflections && !settings.bakedLight ? settings.reflectionMethod : null;
+  const outputs = { temporal: grade(traaPass), plain: grade(exposedColor), ssrTemporal: grade(ssrTraa), ssrPlain: grade(ssrColor),
+    stochasticTemporal: grade(stochasticTraa), stochasticPlain: grade(stochasticSSR.colorNode) };
+  const useSSR = () => ['ssr', 'ssr-stochastic'].includes(settings.reflectionMethod) && settings.reflections && !settings.bakedLight ? settings.reflectionMethod : null;
   let aoOn = settings.ao, ssrMode = useSSR();
-  const activeTraa = () => ssrMode === 'ssr' ? ssrTraa : traaPass;
+  const activeTraa = () => ssrMode === 'ssr-stochastic' ? stochasticTraa : ssrMode === 'ssr' ? ssrTraa : traaPass;
   function setAO(on) {
     activeTraa().clearViewOffset();
     const nextSSR = useSSR();
     if (nextSSR !== ssrMode || on !== aoOn) {
-      const nextTraa = nextSSR === 'ssr' ? ssrTraa : traaPass;
+      if (nextSSR === 'ssr-stochastic') stochasticSSR.reset();
+      const nextTraa = nextSSR === 'ssr-stochastic' ? stochasticTraa : nextSSR === 'ssr' ? ssrTraa : traaPass;
       nextTraa.setSize(1, 1);
     }
     aoOn = on;
@@ -104,7 +120,8 @@ export function createPostProcessing(renderer, scene, camera, { settings, displa
     scenePass.contextNode = on ? ssrMode ? ssrAOContext : aoContext : null;
     scenePass.options.samples = on ? 0 : samples;
     scenePass.needsUpdate = true;
-    pipeline.outputNode = ssrMode === 'ssr' ? on ? outputs.ssrTemporal : outputs.ssrPlain : on ? outputs.temporal : outputs.plain;
+    pipeline.outputNode = ssrMode === 'ssr-stochastic' ? on ? outputs.stochasticTemporal : outputs.stochasticPlain
+      : ssrMode === 'ssr' ? on ? outputs.ssrTemporal : outputs.ssrPlain : on ? outputs.temporal : outputs.plain;
     pipeline.needsUpdate = true;
   }
   function applyAO() {
@@ -121,15 +138,18 @@ export function createPostProcessing(renderer, scene, camera, { settings, displa
   applyAO();
 
   return {
-    pipeline, scenePass, exposure, headroom, grading, gtao, ssrAO, traa: traaPass, floorSSR,
+    pipeline, scenePass, exposure, headroom, grading, gtao, ssrAO, traa: traaPass, floorSSR, stochasticSSR,
     get activeTraa() { return activeTraa(); },
-    get activeReflection() { return ssrMode === 'ssr' ? floorSSR : null; },
+    get activeReflection() { return ssrMode === 'ssr-stochastic' ? stochasticSSR : ssrMode === 'ssr' ? floorSSR : null; },
     apply() {
       const nextExposure = toExposure(settings.ev100);
-      if (exposure.value !== nextExposure || floorSSR.effect.resolutionScale !== settings.reflectionScale) {
+      if (exposure.value !== nextExposure || stochasticSSR.effect.resolutionScale !== settings.reflectionScale) {
+        stochasticSSR.reset();
+        stochasticTraa.setSize(1, 1);
         activeTraa().setSize(1, 1);
       }
       floorSSR.effect.resolutionScale = settings.reflectionScale;
+      stochasticSSR.effect.resolutionScale = settings.reflectionScale;
       ssrIntensity.value = settings.reflections ? 1 : 0;
       exposure.value = nextExposure;
       for (const key of Object.keys(grading)) grading[key].value = settings[key];

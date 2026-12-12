@@ -256,8 +256,8 @@ export async function startExperiment() {
   // work. The developer comparison uses exactly the same baked scene/camera.
   const reflectionVariants = new Map([['baseline:{}', { material: materials.floor, filter: reflectionFilter }]]);
   function setReflectionMode(mode, options = {}) {
-    if (!['baseline', 'fixed', 'pyramid', 'temporal', 'probe', 'ssr', 'reference'].includes(mode)) throw new Error(`Unknown reflection mode: ${mode}`);
-    const screenSpace = mode === 'ssr';
+    if (!['baseline', 'fixed', 'pyramid', 'temporal', 'probe', 'ssr', 'ssr-stochastic', 'reference'].includes(mode)) throw new Error(`Unknown reflection mode: ${mode}`);
+    const screenSpace = mode === 'ssr' || mode === 'ssr-stochastic';
     const key = `${mode}:${JSON.stringify(options)}`;
     if (!reflectionVariants.has(key)) {
       const filter = mode === 'probe' || screenSpace ? null : mode === 'temporal' ? createTemporalFloorReflection(reflection, options) : createFloorReflection(reflection, { ...options, mode });
