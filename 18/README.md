@@ -37,3 +37,71 @@ The three portals have jamb figures under canopies, a figure on the trumeau, an 
 ## Materials
 
 Detail comes from a 128³ tileable noise volume baked once on the GPU, with its mipmaps (`noise-volume.js`). The limestone (`materials.js`) is laid out as ashlar, shaft drums or vault masonry using explicit geometry tags, so its mapping stays stable as the camera moves, with mortar joints, rounded and broken arrises, subtle block-to-block colour variation, continuous mineral stains, patina, rain streaks, soot, dust and damp, gilding in leaf squares and ultramarine webs sown with stars. Detail fades as a pixel outgrows it instead of sparkling. The floor is black and white marble, polished but worn where people walk, scratched and scuffed, reflecting the building in a planar mirror filtered with 64 fixed, symmetric samples. Reflection depth keeps contact reflections tight while more distant features soften; the roughness-dependent footprint stretches at grazing angles. The normalized, truncated GGX-slope kernel is a physically motivated approximation, not full rough-ray visibility. The stained glass is a 13th-century medallion layout per lancet, with leads filtered over the pixel so they do not beat with it.
+
+
+## Reflection comparison
+
+The default is the deterministic 64-sample filter in `floor-reflection.js`. The comparison methods are available through `?reflection=baseline|fixed|pyramid|temporal|ssr-stochastic|ssr`: original randomized filter, fixed64, Gaussian pyramid, reflection-specific temporal filter, **stochastic SSR with denoising**, and mirror-ray SSR. Stochastic SSR replaces the cached PMREM panel. The older probe implementation remains available with `?reflection=probe` for reproducing historical results. `reference` uses 256 deterministic samples. The planar alternatives use reflection depth and the same truncated GGX-slope distribution; baseline preserves the original shader.
+
+`reflection-stochastic-ssr.js` follows the pinned [Three.js stochastic SSR example](https://github.com/mrdoob/three.js/blob/51054acfac921668a5224013627cecffdfc76ecd/examples/webgpu_postprocessing_ssr_stochastic.html): GGX visible-normal rays, hit-distance specular reprojection, and recurrent spatial/temporal denoising. It uses the floor's actual dielectric F0 and roughness, a receiver-only floor discard, 32 maximum march steps, 140 m reach, no mirror bias, and 16-frame history. The denoiser works in exposure-scaled linear HDR. Full scene depth/normals remain available to ray hits; no probe fallback or multibounce feedback fills misses. Each SSR variant has its own final TRAA history, and inactive effects are absent from the active render graph.
+
+The original measurements below were made on 12 December 2026 with Apple M4 / Chrome 158 / WebGPU, before adding stochastic SSR. Quality uses three matched camera clips (windows, grazing angles and a labyrinth/pier view, named `contacts` in the original harness), 90 frames each at 60 simulated frames/s, with pendulums frozen. The table is the mean floor-luminance error against the dense planar-filter reference, expressed as a percentage of SDR luminance range. Motion error measures changes in that residual, rather than changes in the moving scene itself. Lower is better.
+
+| Implementation | Image error | Motion error | GPU frame time, median |
+| --- | ---: | ---: | ---: |
+| Original randomized 16 taps | 3.268% | 1.357% | 22.3 ms |
+| **Fixed 64 taps + depth (current default)** | **0.362%** | **0.265%** | **20.8 ms** |
+| Gaussian pyramid + directional taps | 3.244% | 1.835% | 24.9 ms |
+| Dedicated temporal reflection filter | 2.499% | 1.510% | 25.5 ms |
+| Cached PMREM probe | 21.185% | 2.871% | 17.0 ms |
+| Screen-space reflections | 13.446% | 3.887% | 16.9 ms |
+
+Quality isolation ran at 480 × 320 with AO/TRAA off; timings used 960 × 640, full reflection resolution, normal AO/TRAA, two passes in reversed method order and GPU timestamps. All planar timing variants share a depth-enabled capture, including the baseline. Timing variation was substantial, so small speed differences are inconclusive. A separate interleaved comparison at identical poses gave 22.75 ms for baseline and 21.01 ms for fixed64, with broadly overlapping distributions. Half-resolution captures did not establish a dependable speed advantage in this run, so the default retains full resolution.
+
+Holding the original blur model constant, replacing the random16 kernel with fixed64 reduced image error by **62.2%** and motion residual by **54.8%**. This isolates the sampling improvement from the new depth-dependent shape. A separate 960 × 640 production AO/TRAA check also favored fixed64. Repeated reference sequences matched exactly. Full measurements and limitations are in [reflection-study.json](reflection-study.json).
+
+The implementations have different tradeoffs: the pyramid approximates the lobe less accurately; the temporal version adds ten half-resolution image passes and lacks motion vectors for reflected moving objects; the probe misplaces nearby reflections; SSR lacks off-screen geometry. These are results for the tested implementations, not universal rankings of the techniques.
+
+The reference is a convergence test of the same planar approximation, **not a path-traced physical reference**. The GGX-slope kernel retains the existing 1.3-alpha support (about 62.8% of slope probability before normalization); full tails, view-dependent visible-normal weighting and visibility changes around occluders remain approximations. Depth is reconstructed with the actual oblique reflection projection.
+
+The lateral follow-up uses a fixed-height, 1.3 m side-to-side rail around the choir-aisle view, with a fixed world-space look target and smooth four-second reversals. All methods use the same trajectory and frozen scene. One complete four-second cycle (240 frames at 60 Hz, 480 × 320, AO off) was measured against the matching dense reference; its repeat error was zero.
+
+| Lateral comparison | Image error | Motion residual |
+| --- | ---: | ---: |
+| Original | 3.410% | 1.091% |
+| Fixed 64 + depth | 0.338% | 0.197% |
+| Gaussian pyramid | 3.262% | 2.166% |
+| Temporal filter | 2.515% | 1.885% |
+| Cached probe | 25.298% | 2.404% |
+| SSR | 10.275% | 3.480% |
+
+Fixed64 remains the lowest-error implementation in this lateral test. The new eight-second video shows two complete cycles at 60 fps with production AO/TRAA, using unscaled 480 × 320 floor crops from 960 × 640 renders so pixel shimmer remains visible. The GPU timings above are from the earlier tour test, not this lateral follow-up.
+
+The temporal filter was visually preferred in that first aisle comparison. The `locations` follow-up compares all six methods in three more places: between the chair banks (tour time 208 s), low in the crossing (60 s), and looking down the south choir aisle (170 s). The crossing camera keeps its 0.52 m eye height but uses a level look target to show more floor. These rails stay clear of the piers and chair banks. The earlier clip named `contacts` at 21 s is a labyrinth/pier view; the new chair clip tests the actual chair contacts.
+
+Each location uses the same 1.3 m lateral travel, fixed target, two four-second cycles, frozen objects, full-resolution reflection capture and production AO/TRAA. The videos retain native-resolution floor crops, with temporal in the bottom-left panel. Metadata records camera-trajectory hashes, frame counts and GPU validation results. This is a visual comparison of the complete implementations; the 60 fps playback rate is not a new performance measurement, and moving-object ghosting remains untested. The three outputs are `comparison-chairs.mp4`, `comparison-crossing.mp4` and `comparison-south-aisle.mp4` under `exports/reflection-study/`.
+
+The `start` preset repeats this comparison around the actual opening camera, `tourPose(0)`, with its original look target and pendulums frozen at time zero. It writes `exports/reflection-study/comparison-tour-start.mp4`; the other presets continue to freeze pendulums at 90 s.
+
+The updated opening-view video puts stochastic SSR in the bottom-middle panel. `start-timing` measures the current six methods over the same complete four-second lateral cycle, at 960 × 640 with full-resolution reflections and production AO/TRAA, twice with reversed method order. GPU timestamps are collected separately from image capture; results are saved to `exports/reflection-study/physical/start-timing.json`. The other previously exported videos and numeric tables retain the historical PMREM lineup until explicitly regenerated.
+
+The planar temporal filter's dark-streak fix handles missing depth explicitly. Clear depth in the oblique mirror projection can reconstruct behind the camera; previously it collapsed the blur radius to zero and kept small black gaps in the distant apse sharp. Missing/invalid hits now use the distant-surface footprint, a finite invalid-distance history marker, and no history reuse. Valid contacts retain their distance-dependent blur. The fix adds no render passes, texture samples or history targets. Its matched before/after sweep and detail crops are in `exports/reflection-study/temporal-fix/comparison.mp4`, with contact checks and GPU timings in that directory's `validation.json`.
+
+To reproduce the production comparisons, start `python3 scripts/serve.py --port 8118` and an isolated Chrome with `--remote-debugging-port=9228 --user-data-dir=/tmp/codevember-reflection-browser --force-device-scale-factor=1 --enable-unsafe-webgpu http://localhost:8118/`. The scripts use Node's built-in WebSocket, wait for the light bake, fix drawing-buffer size and keep the benchmark page active. Run them sequentially:
+
+```sh
+node scripts/reflection-study.mjs quality legacy
+node scripts/reflection-study.mjs tune legacy
+node scripts/reflection-study.mjs quality physical
+node scripts/reflection-study.mjs tune physical
+node scripts/reflection-study.mjs timing physical
+node scripts/reflection-study.mjs start-timing
+node scripts/reflection-paired.mjs physical
+node scripts/reflection-production.mjs
+node scripts/reflection-lateral.mjs
+node scripts/reflection-video.mjs lateral
+node scripts/reflection-video.mjs locations
+node scripts/reflection-video.mjs start
+```
+
+PNG captures, raw timing JSON and the comparison video are written to ignored `exports/reflection-study/`. Video assembly requires `ffmpeg`; `reflection-video.mjs tour` uses the original forward-moving camera. The lateral video is `exports/reflection-study/comparison-lateral.mp4`. History invalidation and reproducible noise phases are tied to the pinned Three.js revision; the benchmark resets the active TRAA and phases both AO paths and the stochastic denoiser alike.

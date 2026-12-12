@@ -1,0 +1,2913 @@
+{
+  "date": "2026-12-12",
+  "decision": "64 deterministic samples, reflection depth, normalized truncated GGX-slope kernel; full reflection resolution",
+  "environment": {
+    "width": 960,
+    "height": 640,
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": ""
+    },
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "hardware": "Apple M4",
+    "gpuTimingResolution": [
+      960,
+      640
+    ],
+    "qualityIsolationResolution": [
+      480,
+      320
+    ],
+    "productionQualityResolution": [
+      960,
+      640
+    ],
+    "presentation": "SDR",
+    "sourceMSAA": 0
+  },
+  "methodology": {
+    "camera": "Three matched tour clips, frozen pendulums, 90 frames per clip at 60 simulated camera frames/s",
+    "quality": "Visible-floor mask, SDR luminance RMSE versus 256-sample planar-filter convergence reference. Motion metric is RMS of successive error changes at screen pixels valid in both frames. Clip means have equal weight.",
+    "reference": "Reference repeats yielded exactly zero error. This is the same truncated planar filter model, not path-traced physical ground truth.",
+    "timing": "Three.js GPUTimer, separate from pixel readbacks. 90 frames per method/configuration, reversed order second round. Paired baseline/fixed32/fixed64 comparison also measured 90 identical poses with cyclic method order. All planar candidates, including baseline, use the common depth-enabled capture.",
+    "limitations": "Large GPU timing variance makes small speed differences inconclusive. Quality figures use SDR luma, not HDR spectral energy; rough-ray occlusion and the full GGX tail are not represented. Temporal prototype lacks moving-object reflection velocities; SSR has no probe fallback.",
+    "clipNameNote": "The original contacts clip at tour time 21 s is a labyrinth/pier view. Actual chair contacts are tested by the new locations follow-up at 208 s."
+  },
+  "methods": [
+    {
+      "method": "baseline",
+      "imageRmse": 0.03267563164283063,
+      "motionResidualRms": 0.013573258362076545,
+      "qualityByClip": [
+        {
+          "name": "baseline",
+          "clipName": "windows",
+          "options": {},
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.03305139566290335,
+          "mae": 0.013393021815751317,
+          "residualChangeRms": 0.01146777625789854,
+          "meanBias": -0.004915540067124696
+        },
+        {
+          "name": "baseline",
+          "clipName": "grazing",
+          "options": {},
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.025590089051453997,
+          "mae": 0.013668341476554912,
+          "residualChangeRms": 0.018049102950275137,
+          "meanBias": -0.0024666904402481553
+        },
+        {
+          "name": "baseline",
+          "clipName": "contacts",
+          "options": {},
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.039385410214134546,
+          "mae": 0.019922712481736823,
+          "residualChangeRms": 0.011202895878055957,
+          "meanBias": -0.002610929139378898
+        }
+      ],
+      "gpu": [
+        {
+          "reflectionScale": 1,
+          "gpuMedianMs": 22.3131805,
+          "gpuP95Ms": 33.628654,
+          "frames": 180
+        },
+        {
+          "reflectionScale": 0.5,
+          "gpuMedianMs": 20.604269000000002,
+          "gpuP95Ms": 29.732629,
+          "frames": 180
+        }
+      ]
+    },
+    {
+      "method": "fixed64",
+      "imageRmse": 0.0036164486865295693,
+      "motionResidualRms": 0.002651861160577844,
+      "qualityByClip": [
+        {
+          "name": "fixed64",
+          "clipName": "windows",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx",
+            "samples": 64
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.0034371967024045495,
+          "mae": 0.0011373776373884475,
+          "residualChangeRms": 0.002327105038468812,
+          "meanBias": 0.000009539951999247071
+        },
+        {
+          "name": "fixed64",
+          "clipName": "grazing",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx",
+            "samples": 64
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.0024096713356504375,
+          "mae": 0.000795452916659359,
+          "residualChangeRms": 0.0028998315907944132,
+          "meanBias": -0.00004048292596448713
+        },
+        {
+          "name": "fixed64",
+          "clipName": "contacts",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx",
+            "samples": 64
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.00500247802153372,
+          "mae": 0.0021117886009084656,
+          "residualChangeRms": 0.002728646852470308,
+          "meanBias": -0.000046394256022088475
+        }
+      ],
+      "gpu": [
+        {
+          "reflectionScale": 1,
+          "gpuMedianMs": 20.8028705,
+          "gpuP95Ms": 32.407506,
+          "frames": 180
+        },
+        {
+          "reflectionScale": 0.5,
+          "gpuMedianMs": 20.569291,
+          "gpuP95Ms": 30.633115,
+          "frames": 180
+        }
+      ]
+    },
+    {
+      "method": "pyramid",
+      "imageRmse": 0.032438978210531294,
+      "motionResidualRms": 0.018350572728368066,
+      "qualityByClip": [
+        {
+          "name": "pyramid",
+          "clipName": "windows",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.031176484510604344,
+          "mae": 0.010698117859884402,
+          "residualChangeRms": 0.01672618601715476,
+          "meanBias": -0.003620830270373052
+        },
+        {
+          "name": "pyramid",
+          "clipName": "grazing",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.016546662472383285,
+          "mae": 0.006078463588747102,
+          "residualChangeRms": 0.019564267003406452,
+          "meanBias": -0.0001921051737860363
+        },
+        {
+          "name": "pyramid",
+          "clipName": "contacts",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.04959378764860625,
+          "mae": 0.023911321089953464,
+          "residualChangeRms": 0.01876126516454299,
+          "meanBias": -0.006585208908575522
+        }
+      ],
+      "gpu": [
+        {
+          "reflectionScale": 1,
+          "gpuMedianMs": 24.8584955,
+          "gpuP95Ms": 37.804382,
+          "frames": 180
+        },
+        {
+          "reflectionScale": 0.5,
+          "gpuMedianMs": 23.4081635,
+          "gpuP95Ms": 36.133448,
+          "frames": 180
+        }
+      ]
+    },
+    {
+      "method": "temporal",
+      "imageRmse": 0.024994272592720766,
+      "motionResidualRms": 0.015096572185311973,
+      "qualityByClip": [
+        {
+          "name": "temporal",
+          "clipName": "windows",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.02202102388709431,
+          "mae": 0.00818947619315643,
+          "residualChangeRms": 0.01315511231851234,
+          "meanBias": 0.0004927030035628763
+        },
+        {
+          "name": "temporal",
+          "clipName": "grazing",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.0227906515469469,
+          "mae": 0.01057021193157832,
+          "residualChangeRms": 0.019057021348036406,
+          "meanBias": -0.000031048864974527576
+        },
+        {
+          "name": "temporal",
+          "clipName": "contacts",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.030171142344121087,
+          "mae": 0.014795657843987878,
+          "residualChangeRms": 0.013077582889387174,
+          "meanBias": 0.0019677144278495064
+        }
+      ],
+      "gpu": [
+        {
+          "reflectionScale": 1,
+          "gpuMedianMs": 25.500548000000002,
+          "gpuP95Ms": 40.85671,
+          "frames": 180
+        },
+        {
+          "reflectionScale": 0.5,
+          "gpuMedianMs": 25.4683615,
+          "gpuP95Ms": 38.253624,
+          "frames": 180
+        }
+      ]
+    },
+    {
+      "method": "probe",
+      "imageRmse": 0.21184721088023958,
+      "motionResidualRms": 0.028712266252125383,
+      "qualityByClip": [
+        {
+          "name": "probe",
+          "clipName": "windows",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.24023750553544862,
+          "mae": 0.20246256453873598,
+          "residualChangeRms": 0.026169240649016694,
+          "meanBias": 0.1299636377148904
+        },
+        {
+          "name": "probe",
+          "clipName": "grazing",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.16587535410237086,
+          "mae": 0.1266675899806116,
+          "residualChangeRms": 0.04229646436010092,
+          "meanBias": 0.06163050784672435
+        },
+        {
+          "name": "probe",
+          "clipName": "contacts",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.22942877300289924,
+          "mae": 0.16897585276034394,
+          "residualChangeRms": 0.017671093747258535,
+          "meanBias": 0.047338074399920944
+        }
+      ],
+      "gpu": [
+        {
+          "reflectionScale": 1,
+          "gpuMedianMs": 17.023677499999998,
+          "gpuP95Ms": 25.365196,
+          "frames": 180
+        },
+        {
+          "reflectionScale": 0.5,
+          "gpuMedianMs": 17.0020745,
+          "gpuP95Ms": 25.781649,
+          "frames": 180
+        }
+      ]
+    },
+    {
+      "method": "ssr",
+      "imageRmse": 0.1344564514234754,
+      "motionResidualRms": 0.03886623622382006,
+      "qualityByClip": [
+        {
+          "name": "ssr",
+          "clipName": "windows",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.09850911487385951,
+          "mae": 0.0391042248624888,
+          "residualChangeRms": 0.03176647172798172,
+          "meanBias": -0.020818414878650823
+        },
+        {
+          "name": "ssr",
+          "clipName": "grazing",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.14610478226373946,
+          "mae": 0.05443962356373137,
+          "residualChangeRms": 0.0428650130656796,
+          "meanBias": -0.049425863678927054
+        },
+        {
+          "name": "ssr",
+          "clipName": "contacts",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "referenceOptions": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 90,
+          "rmse": 0.15875545713282724,
+          "mae": 0.0832249480873529,
+          "residualChangeRms": 0.041967223877798845,
+          "meanBias": -0.04429529232255058
+        }
+      ],
+      "gpu": [
+        {
+          "reflectionScale": 1,
+          "gpuMedianMs": 16.9298885,
+          "gpuP95Ms": 33.016287,
+          "frames": 180
+        },
+        {
+          "reflectionScale": 0.5,
+          "gpuMedianMs": 20.8391195,
+          "gpuP95Ms": 31.013527,
+          "frames": 180
+        }
+      ]
+    }
+  ],
+  "sameKernelIsolationImprovement": {
+    "rmse": 0.6220581697407337,
+    "residualChangeRms": 0.5477334227579693
+  },
+  "pairedTiming": [
+    {
+      "name": "baseline",
+      "mode": "baseline",
+      "options": {},
+      "gpuMs": {
+        "count": 90,
+        "median": 22.7525275,
+        "p25": 17.34840225,
+        "p75": 27.512768,
+        "p95": 32.3074252
+      },
+      "cpuSubmitMs": {
+        "count": 90,
+        "median": 4.09999942779541,
+        "p25": 3,
+        "p75": 4.774999141693115,
+        "p95": 18.805000114440915
+      },
+      "pairedRatioToBaseline": {
+        "count": 90,
+        "median": 1,
+        "p25": 1,
+        "p75": 1,
+        "p95": 1
+      },
+      "pairedDeltaMs": {
+        "count": 90,
+        "median": 0,
+        "p25": 0,
+        "p75": 0,
+        "p95": 0
+      }
+    },
+    {
+      "name": "fixed32",
+      "mode": "fixed",
+      "options": {
+        "depthStrength": 1,
+        "distribution": "ggx",
+        "samples": 32
+      },
+      "gpuMs": {
+        "count": 90,
+        "median": 21.308070999999998,
+        "p25": 11.8885685,
+        "p75": 26.062841249999998,
+        "p95": 31.970614049999995
+      },
+      "cpuSubmitMs": {
+        "count": 90,
+        "median": 4,
+        "p25": 3.1000003814697266,
+        "p75": 4.674999237060547,
+        "p95": 14.884999370574949
+      },
+      "pairedRatioToBaseline": {
+        "count": 90,
+        "median": 0.9004802922346034,
+        "p25": 0.5423399629101091,
+        "p75": 1.3670484090296766,
+        "p95": 3.751108279858328
+      },
+      "pairedDeltaMs": {
+        "count": 90,
+        "median": -2.1169469999999997,
+        "p25": -10.878917500000002,
+        "p75": 6.2130615,
+        "p95": 20.02234175
+      }
+    },
+    {
+      "name": "fixed64",
+      "mode": "fixed",
+      "options": {
+        "depthStrength": 1,
+        "distribution": "ggx",
+        "samples": 64
+      },
+      "gpuMs": {
+        "count": 90,
+        "median": 21.012762,
+        "p25": 14.64078675,
+        "p75": 25.3527795,
+        "p95": 33.32401384999999
+      },
+      "cpuSubmitMs": {
+        "count": 90,
+        "median": 4.100000381469727,
+        "p25": 2.8999996185302734,
+        "p75": 4.774999618530273,
+        "p95": 23.38499937057495
+      },
+      "pairedRatioToBaseline": {
+        "count": 90,
+        "median": 0.9145390932941899,
+        "p25": 0.6114268549410083,
+        "p75": 1.338184881450326,
+        "p95": 3.413235148685385
+      },
+      "pairedDeltaMs": {
+        "count": 90,
+        "median": -1.520123,
+        "p25": -11.21842225,
+        "p75": 8.492890749999997,
+        "p95": 18.14581295
+      }
+    }
+  ],
+  "productionQuality": {
+    "width": 960,
+    "height": 640,
+    "ao": true,
+    "options": {
+      "depthStrength": 1,
+      "distribution": "ggx"
+    },
+    "results": [
+      {
+        "name": "baseline",
+        "clipName": "windows",
+        "options": {},
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 90,
+        "rmse": 0.02847346691105764,
+        "mae": 0.011805995035347983,
+        "residualChangeRms": 0.004801677992072854,
+        "meanBias": -0.004600571569785815
+      },
+      {
+        "name": "fixed",
+        "clipName": "windows",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx",
+          "samples": 64
+        },
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 90,
+        "rmse": 0.002826611565559104,
+        "mae": 0.0009741936610961389,
+        "residualChangeRms": 0.0011763965428673929,
+        "meanBias": 0.0000025064418992939364
+      },
+      {
+        "name": "baseline",
+        "clipName": "contacts",
+        "options": {},
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 90,
+        "rmse": 0.03558564952610925,
+        "mae": 0.01781777622930444,
+        "residualChangeRms": 0.007460141258964987,
+        "meanBias": -0.0029653399788496203
+      },
+      {
+        "name": "fixed",
+        "clipName": "contacts",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx",
+          "samples": 64
+        },
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 90,
+        "rmse": 0.004373529012488331,
+        "mae": 0.0017904546136125962,
+        "residualChangeRms": 0.002227692070992113,
+        "meanBias": -0.0000404755371780572
+      }
+    ]
+  },
+  "artifacts": "Run scripts to regenerate ignored exports/reflection-study PNG, MP4, and raw JSON results.",
+  "validation": {
+    "nodeTestsPassed": 17,
+    "videoFramesPerMethod": 90,
+    "videoCameraFps": 60,
+    "videoOutputFps": 30,
+    "webGPUValidationErrors": 0,
+    "toggles": [
+      "SSR reflections off/on",
+      "baked light",
+      "fixed reflections off/on",
+      "half/full reflection resolution"
+    ],
+    "productionReferenceRepeatRmse": 0,
+    "finalDefault": {
+      "method": "fixed",
+      "samples": 64,
+      "depthStrength": 1,
+      "distribution": "ggx",
+      "reflectionScale": 1
+    }
+  },
+  "lateralFollowup": {
+    "info": {
+      "width": 960,
+      "height": 640,
+      "cameraMotion": {
+        "motion": "lateral",
+        "anchorTime": 90,
+        "lateralAmplitude": 0.65,
+        "lateralPeriod": 4,
+        "fixedLookTarget": true,
+        "frozenPendulumTime": 90
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    "cameraCheck": {
+      "poses": [
+        [
+          12.20709131286577,
+          1.303110138480073,
+          18.27154752969135
+        ],
+        [
+          10.907091313223784,
+          1.303110138480073,
+          18.271578039265943
+        ],
+        [
+          12.20709131286577,
+          1.303110138480073,
+          18.27154752969135
+        ]
+      ],
+      "travel": 1.2999999999999996,
+      "loopError": 0
+    },
+    "frames": 240,
+    "simulationFps": 60,
+    "seconds": 4,
+    "resolution": [
+      480,
+      320
+    ],
+    "ao": false,
+    "referenceRepeatRmse": 0,
+    "results": [
+      {
+        "name": "baseline",
+        "clipName": "lateral",
+        "options": {},
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 240,
+        "rmse": 0.03409662035205102,
+        "mae": 0.013539991704505759,
+        "residualChangeRms": 0.010905727473645004,
+        "meanBias": -0.004793837650946565
+      },
+      {
+        "name": "fixed",
+        "clipName": "lateral",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx",
+          "samples": 64
+        },
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 240,
+        "rmse": 0.003379409576385242,
+        "mae": 0.0010678980199666356,
+        "residualChangeRms": 0.0019688808482000563,
+        "meanBias": -0.000024835241171459385
+      },
+      {
+        "name": "pyramid",
+        "clipName": "lateral",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 240,
+        "rmse": 0.03262027070343988,
+        "mae": 0.01132016026054234,
+        "residualChangeRms": 0.021660353314906462,
+        "meanBias": -0.0038551901027299626
+      },
+      {
+        "name": "temporal",
+        "clipName": "lateral",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 240,
+        "rmse": 0.025152823706185906,
+        "mae": 0.009053296163453179,
+        "residualChangeRms": 0.01884594172342434,
+        "meanBias": 0.0009402818584141158
+      },
+      {
+        "name": "probe",
+        "clipName": "lateral",
+        "options": {},
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 240,
+        "rmse": 0.2529796884436049,
+        "mae": 0.2190521974181093,
+        "residualChangeRms": 0.02403986875813983,
+        "meanBias": 0.1455991259066598
+      },
+      {
+        "name": "ssr",
+        "clipName": "lateral",
+        "options": {},
+        "referenceOptions": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 240,
+        "rmse": 0.10275331350794922,
+        "mae": 0.04049225357479979,
+        "residualChangeRms": 0.0348023780632012,
+        "meanBias": -0.020357308143539046
+      }
+    ]
+  },
+  "locationFollowup": {
+    "userVisualPreference": "temporal",
+    "purpose": "Compare all six complete implementations in additional areas after the user preferred the temporal filter in the first lateral view.",
+    "limits": "Visual camera-motion comparison with frozen objects; no new quality scores or GPU timings. Encoded 60 fps playback does not establish real-time 60 fps. Application default at the time of this comparison was fixed64.",
+    "locations": [
+      {
+        "id": "chairs",
+        "video": "exports/reflection-study/comparison-chairs.mp4",
+        "width": 960,
+        "height": 640,
+        "cameraMotion": {
+          "motion": "lateral",
+          "anchorTime": 208,
+          "lateralAmplitude": 0.65,
+          "lateralPeriod": 4,
+          "lookHeight": null,
+          "anchorPosition": [
+            -0.23116801664379616,
+            2.0992785342639495,
+            -8.28588958553415
+          ],
+          "lookTarget": [
+            -0.15638516042714745,
+            2.077212706944136,
+            -18.285585612098195
+          ],
+          "fixedLookTarget": true,
+          "frozenPendulumTime": 90
+        },
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "location": "Chair contacts",
+        "frames": 480,
+        "fps": 60,
+        "simulationFps": 60,
+        "seconds": 8,
+        "renderSize": [
+          960,
+          640
+        ],
+        "crop": {
+          "x": 240,
+          "y": 320,
+          "width": 480,
+          "height": 320
+        },
+        "tileSize": [
+          480,
+          320
+        ],
+        "ao": true,
+        "trajectoryCheck": {
+          "travel": 1.3,
+          "loopError": 0
+        },
+        "methods": [
+          {
+            "mode": "baseline",
+            "label": "Original: 16 random taps",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "236bc85b673f8b95d0b7d17eb1828195c7d0619b74402ba2c63973e5224f32ca",
+            "validationErrors": 0
+          },
+          {
+            "mode": "fixed",
+            "label": "Fixed 64 taps + depth",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx",
+              "samples": 64
+            },
+            "frames": 480,
+            "trajectoryHash": "236bc85b673f8b95d0b7d17eb1828195c7d0619b74402ba2c63973e5224f32ca",
+            "validationErrors": 0
+          },
+          {
+            "mode": "pyramid",
+            "label": "Gaussian pyramid",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx"
+            },
+            "frames": 480,
+            "trajectoryHash": "236bc85b673f8b95d0b7d17eb1828195c7d0619b74402ba2c63973e5224f32ca",
+            "validationErrors": 0
+          },
+          {
+            "mode": "temporal",
+            "label": "Reflection temporal filter",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx"
+            },
+            "frames": 480,
+            "trajectoryHash": "236bc85b673f8b95d0b7d17eb1828195c7d0619b74402ba2c63973e5224f32ca",
+            "validationErrors": 0
+          },
+          {
+            "mode": "probe",
+            "label": "Cached PMREM probe",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "236bc85b673f8b95d0b7d17eb1828195c7d0619b74402ba2c63973e5224f32ca",
+            "validationErrors": 0
+          },
+          {
+            "mode": "ssr",
+            "label": "Screen-space reflections",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "236bc85b673f8b95d0b7d17eb1828195c7d0619b74402ba2c63973e5224f32ca",
+            "validationErrors": 0
+          }
+        ],
+        "encodedVideo": {
+          "width": 1440,
+          "height": 640,
+          "r_frame_rate": "60/1",
+          "duration": "8.000000",
+          "nb_frames": "480"
+        }
+      },
+      {
+        "id": "crossing",
+        "video": "exports/reflection-study/comparison-crossing.mp4",
+        "width": 960,
+        "height": 640,
+        "cameraMotion": {
+          "motion": "lateral",
+          "anchorTime": 60,
+          "lateralAmplitude": 0.65,
+          "lateralPeriod": 4,
+          "lookHeight": 0.52,
+          "anchorPosition": [
+            -4.720563622901048,
+            0.5207923127033053,
+            2.1000673788485504
+          ],
+          "lookTarget": [
+            -0.1824925095429455,
+            0.52,
+            10.378299495899055
+          ],
+          "fixedLookTarget": true,
+          "frozenPendulumTime": 90
+        },
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "location": "Low crossing",
+        "frames": 480,
+        "fps": 60,
+        "simulationFps": 60,
+        "seconds": 8,
+        "renderSize": [
+          960,
+          640
+        ],
+        "crop": {
+          "x": 240,
+          "y": 320,
+          "width": 480,
+          "height": 320
+        },
+        "tileSize": [
+          480,
+          320
+        ],
+        "ao": true,
+        "trajectoryCheck": {
+          "travel": 1.3000000000000005,
+          "loopError": 0
+        },
+        "methods": [
+          {
+            "mode": "baseline",
+            "label": "Original: 16 random taps",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "032332d3a891f6b8829c7ca3d603b529398ab0584e0a33551ff4e9b2b5f7a1b2",
+            "validationErrors": 0
+          },
+          {
+            "mode": "fixed",
+            "label": "Fixed 64 taps + depth",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx",
+              "samples": 64
+            },
+            "frames": 480,
+            "trajectoryHash": "032332d3a891f6b8829c7ca3d603b529398ab0584e0a33551ff4e9b2b5f7a1b2",
+            "validationErrors": 0
+          },
+          {
+            "mode": "pyramid",
+            "label": "Gaussian pyramid",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx"
+            },
+            "frames": 480,
+            "trajectoryHash": "032332d3a891f6b8829c7ca3d603b529398ab0584e0a33551ff4e9b2b5f7a1b2",
+            "validationErrors": 0
+          },
+          {
+            "mode": "temporal",
+            "label": "Reflection temporal filter",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx"
+            },
+            "frames": 480,
+            "trajectoryHash": "032332d3a891f6b8829c7ca3d603b529398ab0584e0a33551ff4e9b2b5f7a1b2",
+            "validationErrors": 0
+          },
+          {
+            "mode": "probe",
+            "label": "Cached PMREM probe",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "032332d3a891f6b8829c7ca3d603b529398ab0584e0a33551ff4e9b2b5f7a1b2",
+            "validationErrors": 0
+          },
+          {
+            "mode": "ssr",
+            "label": "Screen-space reflections",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "032332d3a891f6b8829c7ca3d603b529398ab0584e0a33551ff4e9b2b5f7a1b2",
+            "validationErrors": 0
+          }
+        ],
+        "encodedVideo": {
+          "width": 1440,
+          "height": 640,
+          "r_frame_rate": "60/1",
+          "duration": "8.000000",
+          "nb_frames": "480"
+        }
+      },
+      {
+        "id": "south-aisle",
+        "video": "exports/reflection-study/comparison-south-aisle.mp4",
+        "width": 960,
+        "height": 640,
+        "cameraMotion": {
+          "motion": "lateral",
+          "anchorTime": 170,
+          "lateralAmplitude": 0.65,
+          "lateralPeriod": 4,
+          "lookHeight": null,
+          "anchorPosition": [
+            -11.112175876777737,
+            2.112471992318698,
+            27.546364021867024
+          ],
+          "lookTarget": [
+            -9.815616467093452,
+            2.513394025795316,
+            17.63888224190739
+          ],
+          "fixedLookTarget": true,
+          "frozenPendulumTime": 90
+        },
+        "adapter": {
+          "vendor": "apple",
+          "architecture": "metal-3",
+          "device": "",
+          "description": ""
+        },
+        "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+        "location": "South choir aisle",
+        "frames": 480,
+        "fps": 60,
+        "simulationFps": 60,
+        "seconds": 8,
+        "renderSize": [
+          960,
+          640
+        ],
+        "crop": {
+          "x": 240,
+          "y": 320,
+          "width": 480,
+          "height": 320
+        },
+        "tileSize": [
+          480,
+          320
+        ],
+        "ao": true,
+        "trajectoryCheck": {
+          "travel": 1.2999999999999998,
+          "loopError": 0
+        },
+        "methods": [
+          {
+            "mode": "baseline",
+            "label": "Original: 16 random taps",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "e33a0a32fc3ccc82f54bc704d9e32a9314d8ff092c030190bf15883a5dd47124",
+            "validationErrors": 0
+          },
+          {
+            "mode": "fixed",
+            "label": "Fixed 64 taps + depth",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx",
+              "samples": 64
+            },
+            "frames": 480,
+            "trajectoryHash": "e33a0a32fc3ccc82f54bc704d9e32a9314d8ff092c030190bf15883a5dd47124",
+            "validationErrors": 0
+          },
+          {
+            "mode": "pyramid",
+            "label": "Gaussian pyramid",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx"
+            },
+            "frames": 480,
+            "trajectoryHash": "e33a0a32fc3ccc82f54bc704d9e32a9314d8ff092c030190bf15883a5dd47124",
+            "validationErrors": 0
+          },
+          {
+            "mode": "temporal",
+            "label": "Reflection temporal filter",
+            "options": {
+              "depthStrength": 1,
+              "distribution": "ggx"
+            },
+            "frames": 480,
+            "trajectoryHash": "e33a0a32fc3ccc82f54bc704d9e32a9314d8ff092c030190bf15883a5dd47124",
+            "validationErrors": 0
+          },
+          {
+            "mode": "probe",
+            "label": "Cached PMREM probe",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "e33a0a32fc3ccc82f54bc704d9e32a9314d8ff092c030190bf15883a5dd47124",
+            "validationErrors": 0
+          },
+          {
+            "mode": "ssr",
+            "label": "Screen-space reflections",
+            "options": {},
+            "frames": 480,
+            "trajectoryHash": "e33a0a32fc3ccc82f54bc704d9e32a9314d8ff092c030190bf15883a5dd47124",
+            "validationErrors": 0
+          }
+        ],
+        "encodedVideo": {
+          "width": 1440,
+          "height": 640,
+          "r_frame_rate": "60/1",
+          "duration": "8.000000",
+          "nb_frames": "480"
+        }
+      }
+    ]
+  },
+  "tourStartFollowup": {
+    "width": 960,
+    "height": 640,
+    "cameraMotion": {
+      "motion": "lateral",
+      "anchorTime": 0,
+      "lateralAmplitude": 0.65,
+      "lateralPeriod": 4,
+      "lookHeight": null,
+      "anchorPosition": [
+        0,
+        1.65,
+        -47
+      ],
+      "lookTarget": [
+        -0.02212095607771064,
+        2.299532449172377,
+        -37.02114143497492
+      ],
+      "fixedLookTarget": true,
+      "frozenPendulumTime": 0
+    },
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": ""
+    },
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "location": "Tour start",
+    "frames": 480,
+    "fps": 60,
+    "simulationFps": 60,
+    "seconds": 8,
+    "renderSize": [
+      960,
+      640
+    ],
+    "crop": {
+      "x": 240,
+      "y": 320,
+      "width": 480,
+      "height": 320
+    },
+    "tileSize": [
+      480,
+      320
+    ],
+    "ao": true,
+    "trajectoryCheck": {
+      "travel": 1.3,
+      "loopError": 0
+    },
+    "methods": [
+      {
+        "mode": "baseline",
+        "label": "Original: 16 random taps",
+        "options": {},
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "fixed",
+        "label": "Fixed 64 taps + depth",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx",
+          "samples": 64
+        },
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "pyramid",
+        "label": "Gaussian pyramid",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "temporal",
+        "label": "Reflection temporal filter",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "ssr-stochastic",
+        "label": "Stochastic SSR + denoising",
+        "options": {},
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "ssr",
+        "label": "Screen-space reflections",
+        "options": {},
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      }
+    ],
+    "video": "exports/reflection-study/comparison-tour-start-temporal-corrected.mp4",
+    "encodedVideo": {
+      "width": 1440,
+      "height": 640,
+      "r_frame_rate": "60/1",
+      "duration": "8.000000",
+      "nb_frames": "480"
+    },
+    "temporalStreakCheck": {
+      "darkContrast": [
+        0.001089505135387303,
+        0.0006066386554619552
+      ],
+      "threshold": 0.005
+    },
+    "temporalShaderSha256": "015649b9abef3f9c91f9f1cc195bb62550945d860774fef472c56740e917e951"
+  },
+  "stochasticSSRFollowup": {
+    "purpose": "Replace cached PMREM in current comparisons with stochastic SSR and dedicated specular denoising.",
+    "implementation": {
+      "mode": "ssr-stochastic",
+      "source": "https://github.com/mrdoob/three.js/blob/51054acfac921668a5224013627cecffdfc76ecd/examples/webgpu_postprocessing_ssr_stochastic.html",
+      "quality": 0.5,
+      "maxMarchSteps": 32,
+      "maxDistance": 140,
+      "thickness": 0.15,
+      "mirrorBias": 0,
+      "historyFrames": 16,
+      "receiverMask": "floor only; full scene depth and normals retained",
+      "colorSpace": "exposure-scaled linear HDR",
+      "environmentFallback": false,
+      "multiBounce": false
+    },
+    "validation": {
+      "controls": {
+        "checks": [
+          {
+            "mode": "ssr",
+            "active": "ssr",
+            "stochasticNoise": 49
+          },
+          {
+            "mode": "ssr-stochastic",
+            "active": "ssr-stochastic",
+            "stochasticNoise": 33
+          },
+          {
+            "mode": "fixed",
+            "active": null,
+            "stochasticNoise": 33
+          },
+          {
+            "mode": "ssr-stochastic",
+            "active": "ssr-stochastic",
+            "stochasticNoise": 33
+          },
+          {
+            "setting": "ao",
+            "value": false,
+            "active": "ssr-stochastic"
+          },
+          {
+            "setting": "ao",
+            "value": true,
+            "active": "ssr-stochastic"
+          },
+          {
+            "setting": "ev100",
+            "value": 10.5,
+            "active": "ssr-stochastic"
+          },
+          {
+            "setting": "reflectionScale",
+            "value": 0.5,
+            "active": "ssr-stochastic"
+          },
+          {
+            "setting": "reflectionScale",
+            "value": 1,
+            "active": "ssr-stochastic"
+          },
+          {
+            "setting": "reflections",
+            "value": false,
+            "active": null
+          },
+          {
+            "setting": "reflections",
+            "value": true,
+            "active": "ssr-stochastic"
+          },
+          {
+            "setting": "bakedLight",
+            "value": true,
+            "active": null
+          },
+          {
+            "setting": "bakedLight",
+            "value": false,
+            "active": "ssr-stochastic"
+          }
+        ],
+        "validationErrors": 0
+      },
+      "rawStill": "exports/reflection-study/stochastic-smoke.png",
+      "qualityBudgetComparison": "exports/reflection-study/stochastic-quality.png"
+    },
+    "timing": {
+      "description": "Same opening-view lateral trajectory, one complete four-second cycle per method, 960x640, full-resolution reflections, production AO/TRAA, two rounds in reversed order. Three.js GPUTimer timestamps, separate from captures.",
+      "results": [
+        {
+          "name": "baseline",
+          "medianMillisecondsByRound": [
+            10.213469,
+            19.166415
+          ],
+          "p95MillisecondsByRound": [
+            44.159618,
+            27.602453
+          ],
+          "samples": [
+            240,
+            240
+          ]
+        },
+        {
+          "name": "fixed",
+          "medianMillisecondsByRound": [
+            7.543594,
+            20.316315
+          ],
+          "p95MillisecondsByRound": [
+            42.37477,
+            28.735437
+          ],
+          "samples": [
+            240,
+            240
+          ]
+        },
+        {
+          "name": "pyramid",
+          "medianMillisecondsByRound": [
+            9.573521,
+            18.387094
+          ],
+          "p95MillisecondsByRound": [
+            24.051341,
+            27.144669
+          ],
+          "samples": [
+            240,
+            240
+          ]
+        },
+        {
+          "name": "temporal",
+          "medianMillisecondsByRound": [
+            20.095444,
+            20.826265
+          ],
+          "p95MillisecondsByRound": [
+            25.977436,
+            27.558871
+          ],
+          "samples": [
+            240,
+            240
+          ]
+        },
+        {
+          "name": "ssr-stochastic",
+          "medianMillisecondsByRound": [
+            11.514408,
+            21.363507
+          ],
+          "p95MillisecondsByRound": [
+            25.246657,
+            29.571799
+          ],
+          "samples": [
+            240,
+            240
+          ]
+        },
+        {
+          "name": "ssr",
+          "medianMillisecondsByRound": [
+            19.987861,
+            15.338725
+          ],
+          "p95MillisecondsByRound": [
+            23.685222,
+            26.164601
+          ],
+          "samples": [
+            240,
+            240
+          ]
+        }
+      ],
+      "raw": "exports/reflection-study/physical/start-timing.json",
+      "limitations": "Large run-to-run variation; small speed rankings are inconclusive. This is not a new physically based image-accuracy score."
+    },
+    "comparison": {
+      "width": 960,
+      "height": 640,
+      "cameraMotion": {
+        "motion": "lateral",
+        "anchorTime": 0,
+        "lateralAmplitude": 0.65,
+        "lateralPeriod": 4,
+        "lookHeight": null,
+        "anchorPosition": [
+          0,
+          1.65,
+          -47
+        ],
+        "lookTarget": [
+          -0.02212095607771064,
+          2.299532449172377,
+          -37.02114143497492
+        ],
+        "fixedLookTarget": true,
+        "frozenPendulumTime": 0
+      },
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3",
+        "device": "",
+        "description": ""
+      },
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "location": "Tour start",
+      "frames": 480,
+      "fps": 60,
+      "simulationFps": 60,
+      "seconds": 8,
+      "renderSize": [
+        960,
+        640
+      ],
+      "crop": {
+        "x": 240,
+        "y": 320,
+        "width": 480,
+        "height": 320
+      },
+      "tileSize": [
+        480,
+        320
+      ],
+      "ao": true,
+      "trajectoryCheck": {
+        "travel": 1.3,
+        "loopError": 0
+      },
+      "methods": [
+        {
+          "mode": "baseline",
+          "label": "Original: 16 random taps",
+          "options": {},
+          "frames": 480,
+          "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+          "validationErrors": 0
+        },
+        {
+          "mode": "fixed",
+          "label": "Fixed 64 taps + depth",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx",
+            "samples": 64
+          },
+          "frames": 480,
+          "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+          "validationErrors": 0
+        },
+        {
+          "mode": "pyramid",
+          "label": "Gaussian pyramid",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 480,
+          "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+          "validationErrors": 0
+        },
+        {
+          "mode": "temporal",
+          "label": "Reflection temporal filter",
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "frames": 480,
+          "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+          "validationErrors": 0
+        },
+        {
+          "mode": "ssr-stochastic",
+          "label": "Stochastic SSR + denoising",
+          "options": {},
+          "frames": 480,
+          "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+          "validationErrors": 0
+        },
+        {
+          "mode": "ssr",
+          "label": "Screen-space reflections",
+          "options": {},
+          "frames": 480,
+          "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+          "validationErrors": 0
+        }
+      ],
+      "video": "exports/reflection-study/comparison-tour-start-stochastic.mp4",
+      "encodedVideo": {
+        "width": 1440,
+        "height": 640,
+        "r_frame_rate": "60/1",
+        "duration": "8.000000",
+        "nb_frames": "480"
+      }
+    }
+  },
+  "temporalClearDepthFix": {
+    "cause": "Empty reflection-depth pixels (depth=1) unproject behind the virtual camera with its oblique clip plane. The old contact fraction clamps to1, collapsing the blur radius to0 at the two reported apse gaps.",
+    "change": "Invalid/background/behind-eye hits use distant ratio1, are excluded from history reprojection, and store a finite invalid-distance sentinel. Homogeneous ray direction avoids infinite-distance division when determining the footprint angle. Valid near contacts retain the same distance-dependent footprint.",
+    "gpuDepthEvidence": [
+      {
+        "screen": [
+          478,
+          568
+        ],
+        "depth": 1,
+        "oldWorldY": -6.902965545654297,
+        "oldDistanceRatio": 0
+      },
+      {
+        "screen": [
+          570,
+          568
+        ],
+        "depth": 1,
+        "oldWorldY": -6.902965545654297,
+        "oldDistanceRatio": 0
+      }
+    ],
+    "video": "exports/reflection-study/temporal-fix/comparison.mp4",
+    "validation": {
+      "comparison": [
+        {
+          "id": "before",
+          "frames": 480,
+          "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+          "contrast": [
+            {
+              "x": 478,
+              "center": 0.18908814092477164,
+              "surround": 0.3839255482667968,
+              "darkContrast": 0.19483740734202518
+            },
+            {
+              "x": 570,
+              "center": 0.16003971937156858,
+              "surround": 0.2435621567780063,
+              "darkContrast": 0.08352243740643772
+            }
+          ],
+          "validationErrors": 0
+        },
+        {
+          "id": "after",
+          "frames": 480,
+          "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+          "contrast": [
+            {
+              "x": 478,
+              "center": 0.3825566733167285,
+              "surround": 0.38364618378026144,
+              "darkContrast": 0.00108951046353295
+            },
+            {
+              "x": 570,
+              "center": 0.24297537157932916,
+              "surround": 0.24358200778563818,
+              "darkContrast": 0.0006066362063090192
+            },
+            {
+              "outsideReportedRegionMae": 1.3146223297298295e-7
+            }
+          ],
+          "validationErrors": 0
+        }
+      ],
+      "timing": [
+        {
+          "round": 0,
+          "before": true,
+          "name": "temporal",
+          "scale": 1,
+          "ao": true,
+          "frames": 240,
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx",
+            "comparisonBaseline": true
+          },
+          "gpuMedian": 9.174527,
+          "gpuP95": 11.717072,
+          "cpuMedian": 1.7000007629394531,
+          "gpu": [
+            8.906364,
+            8.84874,
+            9.982972,
+            8.818907,
+            12.279937,
+            6.788562,
+            6.825604,
+            7.071767,
+            8.605035,
+            7.961296,
+            9.086736,
+            8.299123,
+            8.91003,
+            9.352607,
+            9.09157,
+            11.254954,
+            8.131709,
+            6.922603,
+            8.221457,
+            9.174527,
+            7.400179,
+            9.212276,
+            9.17761,
+            10.707253,
+            10.549381,
+            9.338232,
+            10.58263,
+            10.628296,
+            9.171235,
+            9.252275,
+            10.477049,
+            10.058597,
+            11.035706,
+            10.592589,
+            11.717072,
+            6.931519,
+            7.002893,
+            6.452152,
+            9.182443,
+            6.686231,
+            7.366638,
+            8.718408,
+            10.710462,
+            8.849406,
+            10.639004,
+            8.849157,
+            10.131595,
+            8.891239,
+            8.823699,
+            11.718613,
+            8.121835,
+            8.202874,
+            8.19825,
+            8.87524,
+            8.667534,
+            9.277567,
+            7.991128,
+            11.067623,
+            8.904782,
+            9.327983,
+            7.982753,
+            8.204167,
+            8.137084,
+            8.661743,
+            10.355467,
+            8.016127,
+            9.592104,
+            10.310676,
+            8.84424,
+            10.339342,
+            10.663005,
+            10.942333,
+            11.026374,
+            8.962863,
+            11.004749,
+            9.288025,
+            9.417231,
+            10.529047,
+            10.701795,
+            11.77107,
+            6.43811,
+            8.088793,
+            8.32054,
+            8.540369,
+            8.596869,
+            8.937739,
+            9.202484,
+            9.013237,
+            8.956071,
+            8.287207,
+            6.406236,
+            9.725977,
+            8.512912,
+            8.953864,
+            8.632576,
+            10.152262,
+            8.413705,
+            10.967666,
+            8.794282,
+            10.677712,
+            10.368716,
+            9.634437,
+            10.477465,
+            7.953295,
+            7.198141,
+            8.22425,
+            9.751976,
+            8.685325,
+            10.156887,
+            8.330082,
+            8.409664,
+            10.238719,
+            12.321729,
+            9.173444,
+            9.702977,
+            8.114169,
+            9.871807,
+            9.071903,
+            7.995461,
+            10.223094,
+            8.983405,
+            10.076263,
+            10.183427,
+            10.536131,
+            12.08744,
+            7.955879,
+            6.551566,
+            8.124793,
+            8.623368,
+            8.882697,
+            9.456147,
+            8.169625,
+            10.408966,
+            9.371482,
+            10.634255,
+            10.943958,
+            10.008513,
+            11.067832,
+            10.240802,
+            11.874069,
+            7.984378,
+            6.62794,
+            8.107835,
+            7.672008,
+            7.0556,
+            8.617743,
+            8.294914,
+            8.556119,
+            10.693962,
+            9.154027,
+            7.508927,
+            8.814698,
+            10.4243,
+            10.642087,
+            12.608474,
+            8.024835,
+            7.257056,
+            7.138974,
+            8.960447,
+            7.54826,
+            9.270441,
+            9.566812,
+            10.557839,
+            8.960404,
+            10.674045,
+            10.557213,
+            10.179928,
+            10.559839,
+            10.024805,
+            12.568933,
+            6.314529,
+            6.766438,
+            8.217833,
+            8.946196,
+            8.482745,
+            9.771642,
+            9.595521,
+            10.675795,
+            8.854323,
+            10.57238,
+            10.517505,
+            10.652088,
+            8.861864,
+            10.450508,
+            11.124081,
+            8.149251,
+            8.105377,
+            8.157001,
+            8.632952,
+            8.286499,
+            9.653686,
+            9.449813,
+            10.99179,
+            10.551464,
+            10.771294,
+            10.608963,
+            10.520631,
+            9.008946,
+            10.971665,
+            12.231646,
+            8.920656,
+            8.277916,
+            8.356539,
+            8.593077,
+            8.818115,
+            9.489605,
+            9.665561,
+            8.486495,
+            10.680837,
+            11.150997,
+            10.669795,
+            12.327062,
+            8.319331,
+            9.47469,
+            8.013169,
+            7.327138,
+            8.963238,
+            10.530299,
+            10.592504,
+            11.078789,
+            10.223594,
+            11.976151,
+            9.287691,
+            7.692424,
+            8.519245,
+            8.422746,
+            9.872724,
+            9.854725,
+            10.802544,
+            11.131872,
+            10.946583,
+            9.668227,
+            8.519495,
+            8.304624,
+            9.455814,
+            8.455538,
+            10.035472,
+            8.989113,
+            9.848599,
+            9.932183
+          ]
+        },
+        {
+          "round": 0,
+          "before": false,
+          "name": "temporal",
+          "scale": 1,
+          "ao": true,
+          "frames": 240,
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "gpuMedian": 6.977185,
+          "gpuP95": 11.436741,
+          "cpuMedian": 1.6999988555908203,
+          "gpu": [
+            6.965103,
+            6.876562,
+            6.898062,
+            6.869395,
+            6.856396,
+            7.354888,
+            6.946769,
+            11.344036,
+            5.278587,
+            5.580957,
+            8.119501,
+            6.00695,
+            5.631206,
+            8.664201,
+            8.500328,
+            8.997113,
+            9.606146,
+            9.31165,
+            9.132236,
+            6.885478,
+            6.877145,
+            6.884728,
+            6.954228,
+            6.850353,
+            7.259514,
+            6.839896,
+            7.25739,
+            6.847229,
+            7.255598,
+            6.870146,
+            7.536385,
+            6.87577,
+            7.398512,
+            13.142924,
+            8.175668,
+            10.106304,
+            9.101319,
+            9.298233,
+            9.449981,
+            10.903542,
+            8.42508,
+            7.197515,
+            8.136959,
+            6.94506,
+            7.045976,
+            7.266306,
+            6.870646,
+            7.30068,
+            11.392826,
+            9.155485,
+            8.99403,
+            7.464095,
+            6.848813,
+            7.38497,
+            6.907603,
+            6.962436,
+            6.880561,
+            6.978351,
+            6.91002,
+            6.945353,
+            6.898228,
+            7.031642,
+            6.883895,
+            11.349744,
+            8.03521,
+            6.92502,
+            7.259597,
+            6.859146,
+            7.260014,
+            6.870978,
+            7.407845,
+            6.892311,
+            7.551926,
+            6.878437,
+            6.924437,
+            6.90652,
+            7.629718,
+            7.498386,
+            11.23712,
+            7.531136,
+            6.951352,
+            6.848396,
+            6.896977,
+            6.960684,
+            6.818855,
+            6.588857,
+            5.296836,
+            5.879536,
+            5.58729,
+            5.907118,
+            6.149322,
+            6.627024,
+            6.88227,
+            11.521991,
+            7.534052,
+            6.936727,
+            6.842938,
+            6.903645,
+            6.887061,
+            6.94631,
+            6.88877,
+            7.004144,
+            6.842563,
+            6.888436,
+            7.260389,
+            6.874728,
+            7.903795,
+            7.53676,
+            11.628448,
+            7.545927,
+            7.386595,
+            6.848563,
+            7.415096,
+            6.852436,
+            6.781354,
+            6.837145,
+            6.964019,
+            6.96131,
+            6.85277,
+            6.86577,
+            6.934479,
+            6.918895,
+            6.855479,
+            11.394826,
+            7.50776,
+            7.21664,
+            6.803437,
+            7.399512,
+            6.901603,
+            7.299221,
+            6.846228,
+            7.515927,
+            6.838396,
+            7.450303,
+            6.935435,
+            6.868979,
+            7.511635,
+            7.595842,
+            11.256787,
+            7.492094,
+            6.879145,
+            6.812396,
+            6.857562,
+            6.829896,
+            7.338888,
+            6.824729,
+            7.259972,
+            6.811271,
+            7.244264,
+            6.833645,
+            7.433719,
+            6.869186,
+            7.417595,
+            11.436741,
+            6.790605,
+            6.867146,
+            6.992184,
+            6.931478,
+            6.904729,
+            6.877812,
+            6.951185,
+            6.845229,
+            7.042685,
+            6.886395,
+            6.897227,
+            7.266306,
+            6.880145,
+            12.605391,
+            12.349187,
+            9.563896,
+            9.664811,
+            9.887849,
+            8.910447,
+            9.64277,
+            5.84341,
+            6.138323,
+            6.539568,
+            6.945936,
+            6.876646,
+            6.896728,
+            6.86473,
+            6.947144,
+            6.866855,
+            12.986219,
+            8.912614,
+            9.2534,
+            8.247916,
+            8.443871,
+            9.923933,
+            8.830074,
+            6.599899,
+            9.796975,
+            11.798278,
+            7.345471,
+            11.963608,
+            6.900145,
+            11.908985,
+            8.592869,
+            8.516911,
+            9.474438,
+            9.071862,
+            10.037721,
+            9.382732,
+            11.056956,
+            10.710961,
+            11.16058,
+            12.082566,
+            11.848569,
+            5.293752,
+            9.790225,
+            8.691951,
+            9.376024,
+            5.599747,
+            9.602603,
+            6.150906,
+            10.211885,
+            7.518802,
+            6.925269,
+            6.836855,
+            6.945936,
+            6.977185,
+            6.944102,
+            6.838436,
+            6.972477,
+            7.255473,
+            6.920145,
+            8.024002,
+            7.551384,
+            11.423034,
+            7.585301,
+            7.308763,
+            7.005602,
+            7.395054,
+            6.916603,
+            6.945102,
+            6.926228,
+            7.074185,
+            6.819396,
+            6.947019,
+            6.944811
+          ]
+        },
+        {
+          "round": 1,
+          "before": false,
+          "name": "temporal",
+          "scale": 1,
+          "ao": true,
+          "frames": 240,
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx"
+          },
+          "gpuMedian": 10.308052,
+          "gpuP95": 12.198897,
+          "cpuMedian": 1.7000007629394531,
+          "gpu": [
+            10.326925,
+            11.114872,
+            10.545589,
+            10.593671,
+            10.30476,
+            11.223454,
+            8.00492,
+            8.206832,
+            8.194875,
+            8.472912,
+            8.801075,
+            9.52223,
+            9.675435,
+            10.643504,
+            10.600088,
+            10.481006,
+            10.601755,
+            10.441466,
+            10.384551,
+            10.615547,
+            12.549684,
+            6.807438,
+            8.244916,
+            8.190334,
+            8.656034,
+            8.845907,
+            9.562312,
+            9.734352,
+            10.794001,
+            10.3363,
+            10.445424,
+            10.309427,
+            10.475757,
+            9.437397,
+            10.232177,
+            12.198897,
+            7.183056,
+            7.219015,
+            8.207584,
+            8.609784,
+            8.832241,
+            9.402856,
+            9.724852,
+            10.914959,
+            10.134887,
+            10.714628,
+            10.285634,
+            10.958291,
+            10.224927,
+            10.425715,
+            10.60113,
+            8.894239,
+            10.308052,
+            10.656504,
+            10.247177,
+            10.676003,
+            11.823487,
+            10.239302,
+            11.946026,
+            11.917236,
+            10.623838,
+            11.856485,
+            10.711337,
+            12.117815,
+            11.365494,
+            11.160997,
+            11.866902,
+            12.036566,
+            12.332853,
+            11.756029,
+            10.13997,
+            10.490215,
+            10.651045,
+            10.518382,
+            11.859944,
+            10.615921,
+            11.605364,
+            10.775294,
+            11.65253,
+            10.939583,
+            9.610812,
+            11.230246,
+            12.21998,
+            9.323399,
+            10.418008,
+            10.774211,
+            10.356217,
+            10.70792,
+            10.256469,
+            10.492464,
+            10.546881,
+            9.157235,
+            10.212136,
+            10.660962,
+            10.611963,
+            10.727544,
+            10.64438,
+            8.86124,
+            10.452966,
+            10.358175,
+            10.739044,
+            9.347108,
+            10.54938,
+            10.587422,
+            10.669587,
+            10.262343,
+            10.807877,
+            10.271302,
+            10.816294,
+            10.638046,
+            12.232521,
+            10.492131,
+            10.688837,
+            10.3293,
+            10.400009,
+            10.364759,
+            10.193554,
+            10.589629,
+            10.496215,
+            10.944958,
+            10.324592,
+            11.02179,
+            10.559631,
+            9.823058,
+            10.224344,
+            12.894179,
+            8.051919,
+            7.968213,
+            8.248791,
+            8.578077,
+            8.906656,
+            9.174027,
+            9.899432,
+            10.099846,
+            10.438257,
+            10.660379,
+            10.712962,
+            8.835657,
+            10.175094,
+            10.550506,
+            11.593782,
+            7.980962,
+            7.959046,
+            8.327623,
+            8.696951,
+            8.759658,
+            9.557313,
+            9.691602,
+            10.919626,
+            10.675837,
+            10.412049,
+            10.32426,
+            10.428632,
+            10.577797,
+            10.289509,
+            12.147606,
+            8.129335,
+            8.10571,
+            8.302581,
+            8.665326,
+            8.835533,
+            9.422564,
+            9.443564,
+            10.968707,
+            10.640421,
+            11.199038,
+            10.391049,
+            10.769919,
+            10.23126,
+            10.089138,
+            12.334687,
+            10.70517,
+            10.730252,
+            11.930776,
+            11.936401,
+            10.16251,
+            12.413977,
+            8.98982,
+            9.211609,
+            8.491453,
+            8.7632,
+            9.213567,
+            9.975223,
+            11.11383,
+            11.482033,
+            12.853596,
+            13.054759,
+            9.062529,
+            8.953196,
+            9.579312,
+            8.799241,
+            10.24226,
+            9.773809,
+            7.17835,
+            11.348619,
+            11.577573,
+            12.628348,
+            8.260499,
+            8.369038,
+            8.55962,
+            10.3458,
+            9.635228,
+            9.789934,
+            10.499632,
+            10.237427,
+            10.832168,
+            6.390445,
+            7.105933,
+            6.441777,
+            7.629842,
+            7.18989,
+            8.460787,
+            8.217834,
+            11.186288,
+            12.28702,
+            8.384497,
+            8.317248,
+            7.154308,
+            7.691175,
+            7.081767,
+            8.836825,
+            9.787892,
+            11.906193,
+            8.912406,
+            6.901936,
+            6.538817,
+            7.115016,
+            6.925936,
+            7.842047,
+            9.954223,
+            10.191844,
+            11.335369,
+            8.930197,
+            7.233931,
+            6.544233,
+            6.508526,
+            6.755772,
+            8.003752,
+            8.588952,
+            8.432954
+          ]
+        },
+        {
+          "round": 1,
+          "before": true,
+          "name": "temporal",
+          "scale": 1,
+          "ao": true,
+          "frames": 240,
+          "options": {
+            "depthStrength": 1,
+            "distribution": "ggx",
+            "comparisonBaseline": true
+          },
+          "gpuMedian": 7.607009,
+          "gpuP95": 12.382229,
+          "cpuMedian": 4,
+          "gpu": [
+            5.513624,
+            5.852245,
+            5.945409,
+            6.737314,
+            6.219821,
+            6.778272,
+            6.447776,
+            7.607718,
+            12.382229,
+            5.990366,
+            5.595748,
+            6.101698,
+            6.893352,
+            6.841812,
+            7.155724,
+            7.137641,
+            8.056877,
+            7.618467,
+            7.993836,
+            7.889504,
+            7.89013,
+            5.520791,
+            6.801937,
+            8.927323,
+            6.755397,
+            5.815369,
+            6.440984,
+            6.855937,
+            7.252889,
+            7.287472,
+            7.330888,
+            7.231515,
+            7.348638,
+            7.481636,
+            7.489344,
+            8.534037,
+            7.553593,
+            8.501161,
+            11.894484,
+            5.673621,
+            5.608081,
+            9.822517,
+            9.238442,
+            6.45461,
+            10.827585,
+            8.902489,
+            9.466189,
+            12.797388,
+            7.295889,
+            13.507669,
+            8.387747,
+            9.442647,
+            8.816115,
+            9.979723,
+            11.038999,
+            8.51287,
+            11.225953,
+            11.512407,
+            7.648258,
+            13.726456,
+            9.18411,
+            8.254999,
+            8.178292,
+            7.281764,
+            7.847255,
+            9.897057,
+            9.904931,
+            7.267723,
+            11.773153,
+            7.489595,
+            12.221896,
+            8.143416,
+            7.596634,
+            7.498135,
+            7.366471,
+            7.717923,
+            7.25193,
+            8.00417,
+            7.179182,
+            7.86638,
+            7.356971,
+            9.254734,
+            8.197334,
+            12.650932,
+            5.597998,
+            5.471541,
+            6.120448,
+            6.387319,
+            5.917827,
+            6.61944,
+            6.53615,
+            7.329179,
+            7.565344,
+            7.84288,
+            8.334873,
+            7.528844,
+            8.080959,
+            7.459594,
+            12.673306,
+            6.252238,
+            5.867201,
+            5.553081,
+            6.660856,
+            6.152947,
+            6.519109,
+            6.964352,
+            7.501636,
+            7.724132,
+            7.530302,
+            7.756674,
+            7.439595,
+            5.396875,
+            6.107532,
+            9.116028,
+            6.624149,
+            6.873978,
+            6.557691,
+            7.176724,
+            7.449178,
+            8.164334,
+            7.506886,
+            8.464829,
+            7.432803,
+            8.084502,
+            7.693258,
+            7.30693,
+            7.708965,
+            7.637425,
+            12.231979,
+            5.626331,
+            5.628039,
+            5.68458,
+            5.940784,
+            6.607649,
+            7.389429,
+            7.083475,
+            7.738382,
+            8.041919,
+            8.069835,
+            8.193625,
+            8.11221,
+            5.616497,
+            6.354195,
+            8.662576,
+            6.015243,
+            6.242821,
+            6.801771,
+            7.258847,
+            7.541635,
+            7.296847,
+            7.575801,
+            7.85838,
+            7.512928,
+            7.434262,
+            7.607009,
+            7.913254,
+            7.483803,
+            8.09746,
+            12.233814,
+            5.807953,
+            5.496916,
+            8.436414,
+            9.095653,
+            11.46495,
+            10.174552,
+            9.839267,
+            10.322634,
+            12.205439,
+            12.941677,
+            7.720923,
+            13.100259,
+            8.905697,
+            9.429065,
+            9.521438,
+            6.115573,
+            9.233943,
+            9.873891,
+            11.207412,
+            12.053816,
+            7.881505,
+            13.151257,
+            6.948019,
+            8.404329,
+            8.445205,
+            6.236072,
+            8.611786,
+            10.833835,
+            9.256984,
+            11.820528,
+            12.28148,
+            7.597509,
+            12.064816,
+            7.214557,
+            12.281354,
+            8.571577,
+            8.758451,
+            8.683743,
+            10.149762,
+            5.848036,
+            6.210655,
+            6.144197,
+            8.039378,
+            7.027975,
+            11.951692,
+            7.201182,
+            7.329931,
+            7.326221,
+            7.446678,
+            7.510177,
+            7.6138,
+            7.350638,
+            7.51351,
+            7.525385,
+            7.76809,
+            12.99251,
+            5.446833,
+            5.778494,
+            5.591457,
+            9.592228,
+            5.802452,
+            10.210261,
+            6.422777,
+            8.418122,
+            7.938879,
+            7.201515,
+            7.256389,
+            7.350888,
+            8.560912,
+            11.151205,
+            9.629312,
+            6.041241,
+            9.658811,
+            10.082471,
+            9.766601,
+            6.232864,
+            9.352816,
+            11.749362,
+            12.454019,
+            12.584183,
+            9.704227
+          ]
+        }
+      ],
+      "renderSize": [
+        960,
+        640
+      ],
+      "fps": 60,
+      "seconds": 8,
+      "detailCrop": {
+        "x": 400,
+        "y": 520,
+        "width": 240,
+        "height": 120
+      },
+      "checks": [
+        "same camera trajectory",
+        "chair contacts",
+        "low crossing"
+      ],
+      "reference": "Before shader archived in before-filter.js",
+      "contactChecks": [
+        {
+          "name": "chairs",
+          "floorRgbMae": 2.7233115468409584e-7,
+          "changedPixels": 58,
+          "floorPixels": 307200
+        },
+        {
+          "name": "crossing",
+          "floorRgbMae": 0.0000011276211873638344,
+          "changedPixels": 82,
+          "floorPixels": 307200
+        }
+      ],
+      "encodedVideo": {
+        "width": 960,
+        "height": 560,
+        "r_frame_rate": "60/1",
+        "duration": "8.000000",
+        "nb_frames": "480"
+      }
+    },
+    "performanceConclusion": "No consistent slowdown across the two reversed-order runs. Pass count, texture-sample count and history allocation are unchanged."
+  },
+  "allMethodsAfterTemporalFix": {
+    "width": 960,
+    "height": 640,
+    "cameraMotion": {
+      "motion": "lateral",
+      "anchorTime": 0,
+      "lateralAmplitude": 0.65,
+      "lateralPeriod": 4,
+      "lookHeight": null,
+      "anchorPosition": [
+        0,
+        1.65,
+        -47
+      ],
+      "lookTarget": [
+        -0.02212095607771064,
+        2.299532449172377,
+        -37.02114143497492
+      ],
+      "fixedLookTarget": true,
+      "frozenPendulumTime": 0
+    },
+    "adapter": {
+      "vendor": "apple",
+      "architecture": "metal-3",
+      "device": "",
+      "description": ""
+    },
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "location": "Tour start",
+    "frames": 480,
+    "fps": 60,
+    "simulationFps": 60,
+    "seconds": 8,
+    "renderSize": [
+      960,
+      640
+    ],
+    "crop": {
+      "x": 240,
+      "y": 320,
+      "width": 480,
+      "height": 320
+    },
+    "tileSize": [
+      480,
+      320
+    ],
+    "ao": true,
+    "trajectoryCheck": {
+      "travel": 1.3,
+      "loopError": 0
+    },
+    "methods": [
+      {
+        "mode": "baseline",
+        "label": "Original: 16 random taps",
+        "options": {},
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "fixed",
+        "label": "Fixed 64 taps + depth",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx",
+          "samples": 64
+        },
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "pyramid",
+        "label": "Gaussian pyramid",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "temporal",
+        "label": "Reflection temporal filter",
+        "options": {
+          "depthStrength": 1,
+          "distribution": "ggx"
+        },
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "ssr-stochastic",
+        "label": "Stochastic SSR + denoising",
+        "options": {},
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      },
+      {
+        "mode": "ssr",
+        "label": "Screen-space reflections",
+        "options": {},
+        "frames": 480,
+        "trajectoryHash": "b04bf0e9693e0d2714c279f7d36f3192ab349322947eb30480940c8ffe7298c5",
+        "validationErrors": 0
+      }
+    ],
+    "video": "exports/reflection-study/comparison-tour-start-temporal-corrected.mp4",
+    "encodedVideo": {
+      "width": 1440,
+      "height": 640,
+      "r_frame_rate": "60/1",
+      "duration": "8.000000",
+      "nb_frames": "480"
+    },
+    "temporalStreakCheck": {
+      "darkContrast": [
+        0.001089505135387303,
+        0.0006066386554619552
+      ],
+      "threshold": 0.005
+    },
+    "temporalShaderSha256": "015649b9abef3f9c91f9f1cc195bb62550945d860774fef472c56740e917e951"
+  }
+}
