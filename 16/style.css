@@ -1,3 +1,31 @@
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#030504;color:#c9c9b9;font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}[hidden]{display:none!important}main{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;outline:none!important}canvas:active{cursor:grabbing}canvas:focus,canvas:focus-visible{outline:none!important}header{position:fixed;top:24px;left:28px;letter-spacing:.16em;pointer-events:none;text-shadow:0 1px 12px #000}a{color:inherit;text-decoration:none;pointer-events:auto}aside{position:fixed;right:28px;top:20px;text-align:right}button{appearance:none;border:0;background:none;color:inherit;font:inherit;text-transform:uppercase;letter-spacing:.09em;cursor:pointer;padding:4px 0}button:hover{color:#fff}button:focus-visible,input:focus-visible,select:focus-visible{outline:1px solid #acb9a5;outline-offset:4px}#settings{width:240px;max-height:calc(100dvh - 80px);overflow:auto;margin-top:10px;padding:16px;background:#0a100de8;border:1px solid #6a756432;backdrop-filter:blur(16px)}label{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:33px;text-align:left}input[type=range]{width:100px;accent-color:#a0ab82}input[type=checkbox]{accent-color:#a0ab82}select{max-width:110px;background:#1d251d;color:inherit;border:1px solid #44513d;padding:4px;font:inherit}output{display:block;white-space:pre-line;text-align:left;color:#899582;font-size:10px;border-top:1px solid #42503b;padding-top:10px;margin-top:10px}#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);letter-spacing:.06em;text-align:center}.hide-ui header,.hide-ui aside{display:none}@media(max-width:600px){header{left:18px;top:20px;font-size:9px;letter-spacing:.08em}aside{right:18px;top:16px}}
-.grading{border-top:1px solid #42503b;border-bottom:1px solid #42503b;margin:12px 0;padding:9px 0;text-align:left}.grading summary{cursor:pointer;letter-spacing:.05em;padding-bottom:4px}.value{color:#99a48e;font-size:10px;display:block;font-variant-numeric:tabular-nums}.display-status{color:#99a48e;font-size:10px;text-align:left;margin:0 0 10px}input:disabled{opacity:.4}summary:focus-visible{outline:1px solid #acb9a5;outline-offset:4px}
-#copy-grade{float:right}
+* { box-sizing: border-box; }
+/* One label color for the header, the closed settings title, the loading text and the controls. */
+:root { --label: #dfe3d2b8; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #030504; color: #dfe3d2; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+[hidden] { display: none !important; }
+main { position: fixed; inset: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; }
+canvas:active { cursor: grabbing; }
+header { position: fixed; z-index: 2; top: 24px; left: 28px; letter-spacing: .16em; color: var(--label); pointer-events: none; }
+header a { color: inherit; text-decoration: none; pointer-events: auto; }
+#status { position: fixed; right: 28px; bottom: 22px; max-width: calc(100vw - 56px); font-size: 10px; letter-spacing: .1em; text-align: right; text-transform: uppercase; color: var(--label); pointer-events: none; }
+#controls { position: fixed; left: 28px; bottom: 22px; margin: 0; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--label); pointer-events: none; }
+#controls .touch { display: none; }
+@media (pointer: coarse) { #controls .keys { display: none; } #controls .touch { display: inline; } }
+.ui-hidden header, .ui-hidden .lil-gui, .ui-hidden #controls { display: none; }
+.lil-gui.root { top: 20px; right: 28px; max-height: calc(100dvh - 40px); }
+.lil-gui.root, .lil-gui.root .lil-gui { --background-color: #0a100df0; --text-color: #c9c9b9; --title-background-color: transparent; --title-text-color: #dfe3d2; --widget-color: #1d261d; --hover-color: #2b382b; --focus-color: #3a4a37; --number-color: #c8d39c; --string-color: #c8d39c; --font-size: 11px; --font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.lil-gui.root, .lil-gui.root * { text-transform: uppercase; }
+.lil-gui.root.closed, .lil-gui.root .lil-gui { background-color: transparent; }
+.lil-gui.root.closed { --title-text-color: var(--label); }
+.lil-gui.root .title { text-align: center; }
+.lil-gui.root > .title { font-weight: 400; letter-spacing: .16em; }
+@media (max-width: 650px) {
+  header { top: 20px; left: 18px; font-size: 9px; letter-spacing: .08em; }
+  .lil-gui.root { top: 9px; right: 18px; }
+  .lil-gui.root.closed { width: auto; }
+  .lil-gui.root > .title { font-size: 9px; letter-spacing: .08em; }
+  .lil-gui.root.closed > .title { padding-right: 0; }
+  #controls { left: 18px; bottom: 18px; font-size: 9px; letter-spacing: .06em; }
+  #status { left: 18px; right: 18px; bottom: 40px; max-width: none; font-size: 9px; letter-spacing: .06em; }
+}

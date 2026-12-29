@@ -54,7 +54,7 @@ export async function captureVideo({ duration = 60, receiver = 'http://localhost
     }
     function drawOverlay() {
       ctx.save();
-      overlayText(header.querySelector('span')); overlayText(header.querySelector('p'));
+      overlayText(header.querySelector('span'));
       const title = panel.querySelector(':scope > .title'), rect = title.getBoundingClientRect();
       ctx.fillStyle = getComputedStyle(title).backgroundColor;
       ctx.fillRect(rect.x, rect.y, rect.width, rect.height);

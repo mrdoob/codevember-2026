@@ -2,7 +2,6 @@
 export function startSoak(seconds=210) {
   const s=window.spore;
   s.manual=false;s.settings.paused=false;s.settings.orbit=true;s.settings.adaptive=true;s.resetView();
-  for(const [id,value] of [['pause',false],['orbit',true],['adaptive',true]])document.querySelector('#'+id).checked=value;
   const run=window.sporeSoak={startedAt:new Date().toISOString(),duration:seconds,viewport:[innerWidth,innerHeight],samples:[],done:false};
   const start=performance.now();let previous=start,lastSample=start,frames=[];
   function tick(now) {

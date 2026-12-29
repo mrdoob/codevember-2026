@@ -15,7 +15,7 @@ export function createCaptureSession({ renderSize=RENDER_SIZE, particles=PARTICL
   const previous={settings:{...settings},manual:app.manual,position:camera.position.clone(),target:controls.target.clone(),
     fov:camera.fov,aspect:camera.aspect,ratio:renderer.getPixelRatio(),size:renderer.getSize(new Vector2()),
     count:spores.count,pixelWorld:spores.pixelWorld.value,enabled:controls.enabled,damping:controls.enableDamping,
-    autoRotate:controls.autoRotate,hidden:document.body.classList.contains('hide-ui'),display:displayOutput.mode,
+    autoRotate:controls.autoRotate,hidden:document.body.classList.contains('ui-hidden'),display:displayOutput.mode,
     canvasStyle:source.style.cssText};
   const canvas=document.createElement('canvas');canvas.width=canvas.height=SIZE;
   const ctx=canvas.getContext('2d',{alpha:false});ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
@@ -27,7 +27,7 @@ export function createCaptureSession({ renderSize=RENDER_SIZE, particles=PARTICL
   Object.assign(settings,{paused:true,orbit:false,adaptive:false,resolution:renderSize/SIZE});
   app.setCount(particles);displayOutput.setMode('sdr');
   renderer.setPixelRatio(renderSize/SIZE);renderer.setSize(SIZE,SIZE,false);
-  camera.aspect=1;document.body.classList.add('hide-ui');source.style.pointerEvents='none';
+  camera.aspect=1;document.body.classList.add('ui-hidden');source.style.pointerEvents='none';
   let nextIndex=0,previousShot=null,restored=false;
   const events=[];
 
@@ -39,7 +39,7 @@ export function createCaptureSession({ renderSize=RENDER_SIZE, particles=PARTICL
     ctx.textBaseline='middle';ctx.fillStyle='#c9c9b9';ctx.shadowColor='#000';ctx.shadowBlur=12;
     ctx.fillText('CODEVEMBER 2026 / 16 / SPORE',28,32);
     ctx.textAlign='right';ctx.font='14px ui-monospace, SFMono-Regular, Menlo, monospace';ctx.letterSpacing='1px';
-    ctx.fillText('SETTINGS',SIZE-28,32);ctx.restore();
+    ctx.fillText('› SETTINGS',SIZE-28,32);ctx.restore();
   }
   async function settle(time,frames=20) {
     // Let a pending viewport resize finish before enforcing capture resolution.
@@ -80,8 +80,7 @@ export function createCaptureSession({ renderSize=RENDER_SIZE, particles=PARTICL
       controls.target.copy(previous.target);camera.position.copy(previous.position);controls.update();
       controls.enabled=previous.enabled;controls.enableDamping=previous.damping;controls.autoRotate=previous.autoRotate;
       spores.pixelWorld.value=previous.pixelWorld;source.style.cssText=previous.canvasStyle;
-      document.body.classList.toggle('hide-ui',previous.hidden);
-      for(const [id,key] of [['pause','paused'],['orbit','orbit'],['adaptive','adaptive']])document.getElementById(id).checked=settings[key];
+      document.body.classList.toggle('ui-hidden',previous.hidden);
       app.post.temporal?.setSize(1,1);await nextFrame();app.render();app.manual=previous.manual;
     },
   };

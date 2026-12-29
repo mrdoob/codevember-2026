@@ -218,7 +218,6 @@ export async function captureVideo({
     ctx.drawImage(source, 0, 0, SIZE, SIZE);
     ctx.save();
     overlayText(header.querySelector('span'));
-    overlayText(header.querySelector('p'));
     const title = panel.querySelector(':scope > .title'),
       rect = title.getBoundingClientRect();
     ctx.fillStyle = getComputedStyle(title).backgroundColor;

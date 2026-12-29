@@ -365,11 +365,7 @@ export async function startExperiment() {
       if (event.code === "KeyF") toggleFloat();
       if (event.code === "ArrowRight") changeView();
       if (event.code === "KeyH") {
-        const hide = !document.querySelector("header").hidden;
-        for (const el of document.querySelectorAll(
-          "header,footer,.lil-gui.root",
-        ))
-          el.hidden = hide;
+        document.body.classList.toggle("ui-hidden");
       }
     },
     options,

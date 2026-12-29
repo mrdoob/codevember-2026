@@ -57,7 +57,7 @@ export async function captureVideo({ duration = 60, receiver = 'http://localhost
     // Preserve the original screen-space anchors while enlarging the UI.
     header.style.left = header.style.right = panel.style.right = `${28 / uiScale}px`;
     header.style.top = `${24 / uiScale}px`;
-    const heading = document.querySelector('header div > span').getBoundingClientRect();
+    const heading = document.querySelector('header > span').getBoundingClientRect();
     const titleHeight = panel.querySelector(':scope > .title').getBoundingClientRect().height;
     panel.style.top = `${(heading.y + (heading.height - titleHeight) / 2) / uiScale}px`;
     f.reset();
@@ -136,9 +136,7 @@ export async function captureVideo({ duration = 60, receiver = 'http://localhost
     }
     function drawOverlay() {
       ctx.save();
-      ctx.globalCompositeOperation = 'color-burn';
       overlayText(document.querySelector('header div > span'));
-      overlayText(document.querySelector('.instructions'));
       const title = document.querySelector('.lil-gui.root > .title');
       const rect = title.getBoundingClientRect();
       ctx.fillStyle = getComputedStyle(title).backgroundColor;

@@ -122,13 +122,10 @@ export function createCaptureSession({ renderSize = 1536 } = {}) {
   function snapshot() {
     ctx.drawImage(source, 0, 0, SIZE, SIZE);
     ctx.save();
+    // As in style.css, the labels invert what is behind them.
+    ctx.globalCompositeOperation = "difference";
     text(header.querySelector("span"));
-    text(header.querySelector("p"));
-    const title = panel.querySelector(":scope > .title"),
-      rect = title.getBoundingClientRect();
-    ctx.fillStyle = getComputedStyle(panel).backgroundColor;
-    ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
-    text(title, "› SETTINGS", true);
+    text(panel.querySelector(":scope > .title"), "› SETTINGS", true);
     ctx.restore();
   }
   async function draw(frame) {

@@ -16,11 +16,11 @@ To browse the whole Codevember gallery, serve the parent directory as described 
 
 Drag to orbit, scroll to zoom. **Space** pauses the simulation and automatic orbit, **R** restores the camera, and **H** hides the interface.
 
-The custom HTML settings panel exposes the air current, **Spore light** (default **4**, adjustable up to **6**), subsurface scattering, bioluminescent **Glow** (default **1**, its maximum), exposure, resolution, automatic particle density, and meshlet visualization. Glow also controls the cached illumination around the stems and fins. Changing the particle count manually disables automatic density. Canvas focus deliberately has no outline.
+**Settings** exposes the air current, **Spore light** (default **4**, adjustable up to **6**), subsurface scattering, bioluminescent **Glow** (default **1**, its maximum), exposure, resolution, automatic particle density, and meshlet visualization. Glow also controls the cached illumination around the stems and fins. Changing the particle count manually disables automatic density. Canvas focus deliberately has no outline.
 
 **Color grading** contains exposure, saturation, contrast, warmth, and green/magenta tint, with live numeric values. The selected defaults are exposure **0.5**, saturation **1**, contrast **1.15**, warmth **1**, and tint **0.43**. **Reset grading** restores these values. **Copy values** copies the current values and HDR peak as JSON. Grading happens before the final display transform and works in SDR and HDR.
 
-**Display → Automatic** enables HDR when the display reports `dynamic-range: high` and the browser supports extended floating-point canvas presentation. It follows display changes without restarting the simulation. **SDR** overrides automatic selection. The status shows the active output. **HDR peak** sets a ceiling of 1–8× SDR reference white (default 4×); it is available while HDR is active. This is a creative ceiling, not a measurement of the panel's peak nits. The browser maps it to the display.
+**Display → Automatic** enables HDR when the display reports `dynamic-range: high` and the browser supports extended floating-point canvas presentation. It follows display changes without restarting the simulation. **SDR** overrides automatic selection. **Output** shows the active mode. **HDR peak** sets a ceiling of 1–8× SDR reference white (default 4×); it is available while HDR is active. This is a creative ceiling, not a measurement of the panel's peak nits. The browser maps it to the display.
 
 ## Rendering
 
