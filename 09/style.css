@@ -12,12 +12,13 @@ header a { color: inherit; text-decoration: none; pointer-events: auto; }
 #controls { position: fixed; left: 28px; bottom: 22px; margin: 0; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--label); pointer-events: none; }
 #controls .touch { display: none; }
 @media (pointer: coarse) { #controls .keys { display: none; } #controls .touch { display: inline; } }
-/* Buttons in the bottom right, once the scene has loaded. */
+/* Buttons in the bottom right. */
 footer { position: fixed; z-index: 2; right: 28px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; pointer-events: none; }
 footer button { padding: 10px 0; border: 0; background: none; color: var(--label); font: inherit; letter-spacing: inherit; text-transform: inherit; text-shadow: inherit; white-space: nowrap; cursor: pointer; pointer-events: auto; }
 footer button:hover { color: #c6ced0; }
 footer button[aria-pressed="true"] { color: #c6ced0; text-decoration: underline; text-underline-offset: 4px; }
-body:has(#status:not([hidden])) footer { display: none; }
+/* Messages also show up after loading (new grains, sound errors), so they go above the buttons. */
+#status { bottom: 86px; }
 nav { display: flex; gap: 20px; }
 /* The drive frequency, with a tick at each resonance. */
 #frequency-control, #frequency-tuning, #frequency-track { display: flex; align-items: center; }
@@ -45,7 +46,7 @@ footer .resonance-step { display: grid; place-items: center; width: 28px; height
   .lil-gui.root > .title { font-size: 9px; letter-spacing: .08em; }
   .lil-gui.root.closed > .title { padding-right: 0; }
   #controls { left: 18px; bottom: 18px; font-size: 9px; letter-spacing: .06em; }
-  #status { left: 18px; right: 18px; bottom: 40px; max-width: none; font-size: 9px; letter-spacing: .06em; }
+  #status { left: 18px; right: 18px; bottom: 104px; max-width: none; font-size: 9px; letter-spacing: .06em; }
   /* Above the controls. */
   footer { left: 18px; right: auto; bottom: 32px; align-items: flex-start; gap: 0; font-size: 9px; letter-spacing: .06em; }
 }
