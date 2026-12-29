@@ -145,6 +145,39 @@ h1 {
   color: inherit;
 }
 
+/* Footer */
+
+footer {
+  padding-top: 48px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 20px;
+  letter-spacing: .04em;
+}
+
+footer h2 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+footer a {
+  color: var(--foreground);
+}
+
+footer a:hover {
+  text-decoration: underline;
+}
+
 /* Responsive layout */
 
 @media (max-width: 1300px) {
@@ -189,6 +222,20 @@ h1 {
     --columns: 3;
 
     gap: 8px;
+  }
+
+  footer {
+    padding-top: 32px;
+  }
+
+  footer ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  footer a {
+    display: block;
+    padding: 6px 0;
   }
 
   .label {
