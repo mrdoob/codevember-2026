@@ -6,10 +6,10 @@ export function createSettings() {
     // How fast light goes here (m/s), and what brings the lamp down (m/s²).
     lightSpeed: 8, gravity: 4.2,
     // The lamp's own light; a touch's rings, how long they last, the time
-    // between them and how long each shines (s); what the water and the
+    // between them and how long each shines (s); how coloured they are; what the water and the
     // vaults send back; the water's ripples.
-    steady: 1.6, flash: 60, decay: .5, gap: .26, width: .04, echoes: 1.3, ripples: 1,
-    haze: .013, exposure: 1.3, glare: .16, resolution: 1.5
+    steady: 2.4, flash: 26, decay: .45, gap: .32, width: .075, tint: .5, echoes: 1.3, ripples: 1,
+    haze: .01, exposure: 1.3, glare: .1, resolution: 1.5
   };
 }
 
@@ -26,6 +26,7 @@ export function createSettingsPanel(settings, actions, performanceInfo, displayO
   light.add(settings, 'decay', .1, 1.5, .01).name('Rings last (s)');
   light.add(settings, 'gap', .1, .8, .01).name('Ring spacing (s)');
   light.add(settings, 'width', .01, .3, .005).name('Ring width (s)');
+  light.add(settings, 'tint', 0, 1, .01).name('Colour');
   light.add(settings, 'echoes', 0, 2, .01).name('Echoes');
   light.add(settings, 'ripples', 0, 2, .01).name('Ripples');
 

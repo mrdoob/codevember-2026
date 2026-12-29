@@ -34,7 +34,7 @@ export function createPath({ random = Math.random, gravity = 4.2 } = {}) {
   function touch() {
     const from = at(until); from[1] = LIGHT;
     time = until;
-    const hue = wrap(hops[0].hue + .19 + random() * .2);
+    const hue = wrap(hops[0].hue + .04 + random() * .07);
     leap(from, wanted ?? ahead(from), wanted ? 2 : .9 + random() ** .8 * 2.3, hue, 0);
     wanted = null;
     return { position: from, hue };

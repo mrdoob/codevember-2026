@@ -124,7 +124,7 @@ export async function startExperiment() {
     for (const touch of path.advance(dt)) soundscape.strike(touch, camera, settings.lightSpeed);
     lamp.position.set(...path.position);
     const h = path.hops[0], struck = Math.exp(-(path.time - h.start + h.age) / .12);
-    glow.value.setRGB(1, .62, .32).multiplyScalar(7 + 40 * struck);
+    glow.value.setRGB(1, .62, .32).multiplyScalar(7 + 16 * struck);
     look(dt);
     light.update(settings);
   }

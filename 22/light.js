@@ -17,11 +17,12 @@ export function createLight(path) {
   const four = n => uniformArray(Array.from({ length: n }, () => new Vector4()), 'vec4');
   const from = four(HOPS), motion = four(HOPS), hues = four(HOPS), touches = four(TOUCHES);
   const palette = uniformArray(STOPS.map(c => { const y = .2126 * c[0] + .7152 * c[1] + .0722 * c[2], k = (.35 / y) ** .55; return new Vector3(...c).multiplyScalar(k); }), 'vec3');
-  const speed = uniform(8), gravity = uniform(4), steady = uniform(1), flash = uniform(1), decay = uniform(.5), gap = uniform(.25), width = uniform(.05), mirror = uniform(1), glow = uniform(1), waves = uniform(1);
+  const speed = uniform(8), gravity = uniform(4), steady = uniform(1), flash = uniform(1), decay = uniform(.5), gap = uniform(.25), width = uniform(.05), mirror = uniform(1), glow = uniform(1), tint = uniform(1), waves = uniform(1);
 
   const spectrum = hue => {
     const h = fract(hue).mul(STOPS.length).toVar(), i = int(floor(h)).toVar();
-    return mix(palette.element(i.mod(STOPS.length)), palette.element(i.add(1).mod(STOPS.length)), smoothstep(.2, .8, fract(h)));
+    // (Pale, by `tint`: a colour cast more than a coloured light.)
+    return mix(vec3(.62, .52, .42), mix(palette.element(i.mod(STOPS.length)), palette.element(i.add(1).mod(STOPS.length)), fract(h)), tint);
   };
   // The lamp's power `age` seconds after touching the water, in the colours
   // of the hop's hue on; `far`, how far it has come: the rings keep more of
@@ -32,7 +33,7 @@ export function createLight(path) {
     // pulse, still gets all of it.
     const since = t => exp(max(t, 0).negate().div(width)).oneMinus().mul(width);
     const shape = since(f).sub(since(f.sub(blur))).div(blur);
-    return spectrum(hue.add(ring.mul(.115))).mul(shape.mul(exp(ring.mul(gap).negate().div(decay))).mul(flash).mul(far.mul(far).mul(.05).add(1)));
+    return spectrum(hue.add(ring.mul(.03))).mul(shape.mul(exp(ring.mul(gap).negate().div(decay))).mul(flash).mul(far.mul(far).mul(.05).add(1)));
   };
   // The light reaching `x` after a further way `late` (metres).
   function arriving(x, late = 0, blur = .012) {
@@ -136,7 +137,7 @@ export function createLight(path) {
       swell.value = path.time * .7 % (Math.PI * 200);
       gravity.value = path.gravity;
       speed.value = settings.lightSpeed; steady.value = settings.steady; flash.value = settings.flash; decay.value = settings.decay; gap.value = settings.gap; width.value = settings.width;
-      glow.value = settings.echoes; mirror.value = settings.echoes; waves.value = settings.ripples;
+      glow.value = settings.echoes; tint.value = settings.tint; mirror.value = settings.echoes; waves.value = settings.ripples;
     }
   };
 }
