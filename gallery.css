@@ -174,7 +174,12 @@ footer a {
   color: var(--foreground);
 }
 
+footer .handle {
+  color: var(--muted);
+}
+
 footer a:hover {
+  color: var(--foreground);
   text-decoration: underline;
 }
 
@@ -231,11 +236,12 @@ footer a:hover {
   footer ul {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    gap: 8px 20px;
   }
 
   footer a {
     display: block;
-    padding: 6px 0;
+    padding: 2px 0;
   }
 
   .label {
