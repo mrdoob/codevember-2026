@@ -1,45 +1,50 @@
-import { HALF, HEIGHT } from './room.js';
-
-// Each bounce rings a small bell, heard as its light is seen: when it has
-// crossed the room. After it come its echoes, the bell mirrored in each wall
-// and in each pair of walls, every one as late and as faint as its way is
-// long, duller by each wall it met, and from its own side.
+// Each touch of the water rings: a drop and a glass bell together, heard as
+// its light is seen, when it has crossed the cistern. Then its echoes, one
+// from each row of bays further off, left and right in turn, later, duller
+// and fainter, into a long tail.
 // Browsers start audio only after a gesture: start() is called from the first
 // pointer or key press.
-const NOTES = [220, 246.94, 293.66, 329.63, 392, 440, 587.33];
-
-// Where a sound at `p` seems to come from, by up to two walls.
-export function images(p) {
-  const low = [-HALF[0], 0, -HALF[2]], high = [HALF[0], HEIGHT, HALF[2]];
-  const once = q => [0, 1, 2].flatMap(i => [low[i], high[i]].map(w => q.map((v, k) => k === i ? 2 * w - v : v)));
-  const all = [{ position: p, walls: 0 }], seen = new Set();
-  const add = (position, walls) => { const key = position.map(v => v.toFixed(3)).join(); if (!seen.has(key)) { seen.add(key); all.push({ position, walls }); } };
-  seen.add(p.map(v => v.toFixed(3)).join());
-  const first = once(p);
-  for (const q of first) add(q, 1);
-  for (const q of first) for (const r of once(q)) add(r, 2);
-  return all;
-}
+import { BAY } from './room.js';
+const NOTES = [174.61, 207.65, 233.08, 261.63, 311.13, 349.23, 415.3, 466.16];
 
 export function createSoundscape() {
-  let context = null, master, enabled = true;
+  let context = null, master, dry, send, enabled = true;
   const bells = new Map();
 
+  function tail(seconds = 6) {
+    const rate = context.sampleRate, buffer = context.createBuffer(2, rate * seconds, rate);
+    for (let c = 0; c < 2; c++) {
+      const data = buffer.getChannelData(c);
+      let y = 0;
+      for (let i = 0; i < data.length; i++) {
+        const t = i / rate, a = 1 - Math.exp(-2 * Math.PI * (500 + 4200 * Math.exp(-t / .7)) / rate);
+        y += a * (Math.random() * 2 - 1 - y);
+        data[i] = y * Math.exp(-t * 6.9 / seconds) * Math.min(1, t / .06);
+      }
+    }
+    return buffer;
+  }
   function build() {
     context = new AudioContext({ latencyHint: 'interactive' });
     master = context.createGain(); master.gain.value = 0;
     const limiter = context.createDynamicsCompressor();
-    limiter.threshold.value = -8; limiter.ratio.value = 12; limiter.attack.value = .002; limiter.release.value = .15;
+    limiter.threshold.value = -8; limiter.ratio.value = 12; limiter.attack.value = .002; limiter.release.value = .2;
     master.connect(limiter).connect(context.destination);
+    dry = context.createGain(); dry.connect(master);
+    const reverb = context.createConvolver(); reverb.buffer = tail();
+    send = context.createGain(); send.gain.value = .9;
+    dry.connect(send).connect(reverb).connect(master);
   }
-  // A struck glass bell: a few partials, the high ones dying first.
   function bell(note) {
     if (bells.has(note)) return bells.get(note);
-    const rate = context.sampleRate, buffer = context.createBuffer(1, rate * 2.2, rate), data = buffer.getChannelData(0);
-    for (const [ratio, level, life] of [[1, .6, .7], [2.003, .25, .45], [2.76, .22, .3], [5.4, .12, .12], [8.93, .06, .05]]) {
+    const rate = context.sampleRate, buffer = context.createBuffer(1, rate * 2.4, rate), data = buffer.getChannelData(0);
+    for (const [ratio, level, life] of [[1, .5, .8], [2.003, .2, .5], [2.76, .12, .28], [5.4, .05, .1]]) {
       const w = 2 * Math.PI * NOTES[note] * ratio / rate;
-      for (let i = 0; i < data.length; i++) data[i] += level * Math.sin(w * i) * Math.exp(-i / rate / life) * Math.min(1, i / (rate * .002));
+      for (let i = 0; i < data.length; i++) data[i] += level * Math.sin(w * i) * Math.exp(-i / rate / life) * Math.min(1, i / (rate * .003));
     }
+    // The drop: a bubble closing, its pitch running up.
+    let phase = 0;
+    for (let i = 0; i < rate * .16; i++) { const t = i / rate; phase += 2 * Math.PI * (NOTES[note] * 2.2 * (1 + t * 9)) / rate; data[i] += .5 * Math.sin(phase) * Math.exp(-t / .03) * Math.min(1, t / .002); }
     bells.set(note, buffer);
     return buffer;
   }
@@ -50,18 +55,17 @@ export function createSoundscape() {
       if (enabled) master.gain.setTargetAtTime(1, context.currentTime, .1);
     },
     setEnabled(on) { enabled = on; if (context) master.gain.setTargetAtTime(on ? 1 : 0, context.currentTime, .05); },
-    // A bounce at `position`, heard by `camera`, the sound as slow as the light.
-    strike({ position, color }, camera, speed) {
+    // A touch at `position`, heard by `camera`, sound as slow as the light.
+    strike({ position, hue }, camera, speed) {
       if (!context || !enabled || context.state !== 'running') return;
-      const e = camera.matrixWorld.elements, buffer = bell(color), t = context.currentTime;
-      for (const image of images(position)) {
-        const way = image.position.map((v, i) => v - e[12 + i]), distance = Math.hypot(...way);
-        const gain = .5 * .62 ** image.walls / (1 + distance * .22);
-        const source = context.createBufferSource(), dull = context.createBiquadFilter(), level = context.createGain(), pan = context.createStereoPanner();
-        source.buffer = buffer; dull.type = 'lowpass'; dull.frequency.value = 9000 / (1 + image.walls * 2 + distance * .08); level.gain.value = gain;
-        pan.pan.value = .8 * (way[0] * e[0] + way[1] * e[1] + way[2] * e[2]) / Math.max(.5, distance);
-        source.connect(dull).connect(level).connect(pan).connect(master);
-        source.start(t + distance / speed);
+      const e = camera.matrixWorld.elements, way = position.map((v, i) => v - e[12 + i]), distance = Math.hypot(...way);
+      const side = (way[0] * e[0] + way[1] * e[1] + way[2] * e[2]) / Math.max(1, distance), buffer = bell(Math.floor(hue * NOTES.length) % NOTES.length);
+      for (let k = 0; k < 7; k++) {
+        const far = distance + k * BAY * .9, source = context.createBufferSource(), dull = context.createBiquadFilter(), level = context.createGain(), pan = context.createStereoPanner();
+        source.buffer = buffer; dull.type = 'lowpass'; dull.frequency.value = 6500 * .68 ** k; level.gain.value = .55 * .62 ** k / (1 + distance * .06);
+        pan.pan.value = Math.max(-1, Math.min(1, k ? side * .3 + (k % 2 ? .75 : -.75) : side * .8));
+        source.connect(dull).connect(level).connect(pan).connect(dry);
+        source.start(context.currentTime + far / speed);
         source.onended = () => pan.disconnect();
       }
     },

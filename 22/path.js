@@ -1,82 +1,80 @@
-import { cast, LIGHT } from './room.js';
+import { clearance, LIGHT } from './room.js';
 
-// Where the light has been. It flies straight and bounces off whatever it
-// meets; each leg of its flight keeps where and when it began, its velocity,
-// its colour and the flash it began with. Light being slow here, that past is
-// what lights the room: light.js looks up, for every point, the leg whose
-// light is arriving there now.
-export const LEGS = 16;
-// Each bounce takes the next colour, never one of the last two (linear RGB,
-// evened out in brightness).
-export const COLORS = [
-  [1, .42, .1], [1, .13, .1], [1, .1, .42], [.52, .2, 1], [.14, .36, 1], [.06, .72, .85], [1, .6, .27]
-].map(c => { const y = .2126 * c[0] + .7152 * c[1] + .0722 * c[2], k = (.32 / y) ** .6; return c.map(v => v * k); });
+// The light's flight, a stone skipping over the water: each hop an arc under
+// a gentle gravity, each touch sending out rings. The last hops are kept,
+// for light is slow here and what lights the cistern now left the lamp some
+// time ago: light.js looks up, for every point, the hop whose light is
+// arriving there.
+export const HOPS = 9;
+const wrap = v => v - Math.floor(v);
 
-export function createPath({ random = Math.random, speed = 3.4, decay = .35 } = {}) {
-  const legs = [], recent = [];
-  let time = 0, until = 0, hits = [];
-  const at = t => { const l = legs[0]; return l.from.map((v, i) => v + l.velocity[i] * (t - l.start)); };
-  function choose() {
-    let next;
-    do next = Math.floor(random() * COLORS.length); while (recent.includes(next));
-    recent.unshift(next); recent.length = Math.min(recent.length, 2);
-    return next;
+export function createPath({ random = Math.random, gravity = 4.2 } = {}) {
+  const hops = [];
+  let time = 0, until = 0, wanted = null;
+  const at = (t, h = hops[0]) => { const s = t - h.start; return [h.from[0] + h.velocity[0] * s, h.from[1] + h.velocity[1] * s - path.gravity * s * s / 2, h.from[2] + h.velocity[2] * s]; };
+  // Off from `from` to come down at `to` (x, z), up to at least `height`.
+  function leap(from, to, height, hue, age) {
+    const top = Math.max(height, from[1] + .15), up = Math.sqrt(2 * path.gravity * (top - from[1])), down = Math.sqrt(2 * path.gravity * (top - LIGHT));
+    const flight = (up + down) / path.gravity;
+    hops.unshift({ from, start: time, velocity: [(to[0] - from[0]) / flight, up, (to[1] - from[2]) / flight], hue, age, gravity: path.gravity });
+    if (hops.length > HOPS) hops.pop();
+    until = time + flight;
   }
-  function begin(from, direction, color, flash) {
-    legs.unshift({ from, start: time, velocity: direction.map(v => v * path.speed), color, flash });
-    if (legs.length > LEGS) legs.pop();
-    const { distance, normal } = cast(from, direction, LIGHT);
-    legs[0].normal = normal;
-    until = time + distance / path.speed;
+  // A place to come down: ahead, to one side or the other, the way there
+  // clear of the columns.
+  function ahead([x, , z]) {
+    let best = null, most = -1;
+    for (let i = 0; i < 24; i++) {
+      const to = [Math.max(-5.4, Math.min(5.4, x + (random() - .5) * 7 - x * .25)), z - .4 - random() * 3.4], clear = clearance([x, z], to);
+      if (clear > .55 && Math.hypot(to[0] - x, to[1] - z) > 1.4) return to;
+      if (clear > most) { most = clear; best = to; }
+    }
+    return best;
   }
-  function bounce() {
+  function touch() {
+    const from = at(until); from[1] = LIGHT;
     time = until;
-    const from = at(time), { velocity, normal } = legs[0];
-    const d = velocity.map(v => v / Math.hypot(...velocity)), k = 2 * d.reduce((s, v, i) => s + v * normal[i], 0);
-    // A mirror's bounce, a little scattered so that no flight repeats, and
-    // never quite level, upright or along a wall.
-    const out = d.map((v, i) => { const m = v - k * normal[i] + (random() - .5) * .3; return Math.abs(m) < .18 ? .18 * (m < 0 ? -1 : 1) : m; });
-    const into = out.reduce((s, v, i) => s + v * normal[i], 0);
-    if (into < .2) for (let i = 0; i < 3; i++) out[i] += normal[i] * (.2 - into);
-    const length = Math.hypot(...out), color = choose();
-    // (Lifted off the surface by a hair, so the next leg does not start in it.)
-    begin(from.map((v, i) => v + normal[i] * 1e-4), out.map(v => v / length), color, 1);
-    hits.push({ position: from, color });
+    const hue = wrap(hops[0].hue + .19 + random() * .2);
+    leap(from, wanted ?? ahead(from), wanted ? 2 : .9 + random() ** .8 * 2.3, hue, 0);
+    wanted = null;
+    return { position: from, hue };
   }
   const path = {
-    legs, speed, decay,
+    hops, gravity,
     get time() { return time; },
     get position() { return at(time); },
-    // On by `dt` seconds; returns the bounces on the way.
+    // On by `dt` seconds; returns the touches on the way.
     advance(dt) {
-      const end = time + dt;
-      hits = [];
-      while (until <= end) bounce();
+      const end = time + dt, touches = [];
+      while (until <= end) touches.push(touch());
       time = end;
-      return hits;
+      return touches;
     },
-    // Off towards `target` from where it is, in the same colour.
-    send(target) {
-      const from = at(time), d = target.map((v, i) => v - from[i]), length = Math.hypot(...d);
-      if (length < .3) return;
-      const l = legs[0];
-      begin(from, d.map(v => v / length), l.color, l.flash * Math.exp(-(time - l.start) / path.decay));
+    // Off in mid-air to come down at `to` (x, z), still ringing.
+    send(to) {
+      const h = hops[0], from = at(time);
+      if (hops.length > 1 && time - h.start < .12) { wanted = to; return; }
+      leap(from, to, Math.max(from[1] + .3, 1.6), h.hue, h.age + time - h.start);
     }
   };
-  const start = [.4, -.35, -.75], n = Math.hypot(...start);
-  begin([-3.8, 3.2, 5], start.map(v => v / n), choose(), 0);
-  // Already some time in flight: the room starts full of its light.
-  path.advance(40);
+  leap([1.1, LIGHT, 1], [-.6, -1], 2, random(), 0);
+  // Some hops already behind it.
+  path.advance(30);
   return path;
 }
 
-// The moment (seconds) at which the light arriving at `x` at `t` left, and
-// from where: the check of light.js's `arriving`, in plain numbers.
-export function arriving(legs, x, t, c) {
-  const leg = legs.find(l => Math.hypot(...x.map((v, i) => v - l.from[i])) <= c * (t - l.start));
-  if (!leg) return null;
-  const q = x.map((v, i) => v - leg.from[i]), T = t - leg.start, sum = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
-  const a = c * c - sum(leg.velocity, leg.velocity), b = c * c * T - sum(q, leg.velocity), k = c * c * T * T - sum(q, q);
-  const age = (b - Math.sqrt(Math.max(0, b * b - a * k))) / a;
-  return { time: leg.start + age, position: leg.from.map((v, i) => v + leg.velocity[i] * age), leg };
+// When the light arriving at `x` at `t` left, and from where: light.js's
+// `arriving`, in plain numbers.
+export function arriving(hops, x, t, c) {
+  const hop = hops.find(h => Math.hypot(...x.map((v, i) => v - h.from[i])) <= c * (t - h.start));
+  if (!hop) return null;
+  const q = x.map((v, i) => v - hop.from[i]), T = t - hop.start, sum = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const a = c * c - sum(hop.velocity, hop.velocity), b = c * c * T - sum(q, hop.velocity), k = c * c * T * T - sum(q, q);
+  let age = Math.min(T, Math.max(0, (b - Math.sqrt(Math.max(0, b * b - a * k))) / a));
+  const where = s => hop.from.map((v, i) => v + hop.velocity[i] * s - (i === 1 ? hop.gravity * s * s / 2 : 0));
+  for (let i = 0; i < 4; i++) {
+    const o = where(age).map((v, k) => x[k] - v), d = Math.hypot(...o), v = [hop.velocity[0], hop.velocity[1] - hop.gravity * age, hop.velocity[2]];
+    age = Math.min(T, Math.max(0, age - (d - c * (T - age)) / (c - sum(o, v) / Math.max(d, 1e-6))));
+  }
+  return { time: hop.start + age, position: where(age), hop };
 }

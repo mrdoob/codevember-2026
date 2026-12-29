@@ -1,145 +1,142 @@
-import { HalfFloatType, LinearFilter, Storage3DTexture, Vector4 } from 'three/webgpu';
-import { Break, Fn, If, Loop, PI, abs, cos, dot, exp, float, fract, instanceIndex, int, max, min, mix, select, sin, smoothstep, sqrt, storageTexture3D, texture3D, textureStore, uniform, uniformArray, uvec3, vec3, vec4 } from 'three/tsl';
-import { BALLS, COLUMN, COLUMNS, HALF, HEIGHT, LIGHT } from './room.js';
-import { COLORS, LEGS } from './path.js';
+import { Vector3, Vector4 } from 'three/webgpu';
+import { Break, If, Loop, abs, cos, dot, exp, float, floor, fract, int, max, min, mix, normalize, pow, select, sin, smoothstep, sqrt, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
+import { ARCH, BAY, COLUMN, LIGHT, SPRING } from './room.js';
+import { HOPS } from './path.js';
 
-// The room's light, travelling slowly. A point is lit by the light as it was
-// when what reaches it now set out: `arriving` finds that moment exactly,
-// from the legs of the flight (path.js). What the walls send back is gathered
-// in a grid of probes (`gather`), each ray looking as far into the past as it
-// is long, so the first echo of every flash comes as late as it should; the
-// later ones follow from the probes themselves, a frame behind.
-const GRID = [12, 7, 18], PROBES = GRID[0] * GRID[1] * GRID[2], RAYS = 72;
-const ROOM = vec3(HALF[0], HEIGHT / 2, HALF[2]), MIDDLE = vec3(0, HEIGHT / 2, 0);
+// Light that takes its time. A point is lit by the lamp as it was when what
+// reaches it now set out; `arriving` finds that moment from the hops of the
+// flight (path.js). What the lamp sends from each touch of the water is a
+// train of short pulses, each its own colour, each weaker: spheres of light
+// growing through the cistern, rings where they cross the stone. The water
+// mirrors them, and that is their first echo; the vaults' own glow is the
+// next.
+export const TOUCHES = 6;
+const STOPS = [[.06, .75, 1], [.05, .35, 1], [.3, .14, 1], [1, .1, .55], [1, .14, .08], [1, .42, .08], [1, .8, .55]];
 
-// The columns, then the balls: middle and radius. A column is a ball seen
-// from above, its heights left out (`maskOf`).
-const THINGS = COLUMNS.length + BALLS.length;
-const maskOf = i => vec3(1, select(i.lessThan(COLUMNS.length), 0, 1), 1);
+export function createLight(path) {
+  const four = n => uniformArray(Array.from({ length: n }, () => new Vector4()), 'vec4');
+  const from = four(HOPS), motion = four(HOPS), hues = four(HOPS), touches = four(TOUCHES);
+  const palette = uniformArray(STOPS.map(c => { const y = .2126 * c[0] + .7152 * c[1] + .0722 * c[2], k = (.35 / y) ** .55; return new Vector3(...c).multiplyScalar(k); }), 'vec3');
+  const speed = uniform(8), gravity = uniform(4), steady = uniform(1), flash = uniform(1), decay = uniform(.5), gap = uniform(.25), width = uniform(.05), mirror = uniform(1), glow = uniform(1), waves = uniform(1);
 
-export function createLight(renderer, path) {
-  const from = uniformArray(path.legs.map(() => new Vector4()), 'vec4');
-  const motion = uniformArray(path.legs.map(() => new Vector4()), 'vec4');
-  const colors = uniformArray(path.legs.map(() => new Vector4()), 'vec4');
-  const things = uniformArray([...COLUMNS.map(([x, z]) => new Vector4(x, 0, z, COLUMN)), ...BALLS.map(([x, z, r]) => new Vector4(x, r, z, r))], 'vec4');
-  const now = uniform(0), slowness = uniform(9), decay = uniform(.35), flash = uniform(9), steady = uniform(1), echoes = uniform(1);
-  const blend = uniform(1), turn = uniform(0);
-
-  // The light reaching `x` after a further way `late` (metres): where it
-  // was, and how bright and what colour. At the front of a new leg the old
-  // colour gives way to the new one over a few centimetres.
-  function arriving(x, late = float(0)) {
-    const clock = now.sub(late.div(slowness)).toVar(), leg = int(LEGS - 1).toVar();
-    Loop(LEGS, ({ i }) => {
+  const spectrum = hue => {
+    const h = fract(hue).mul(STOPS.length).toVar(), i = int(floor(h)).toVar();
+    return mix(palette.element(i.mod(STOPS.length)), palette.element(i.add(1).mod(STOPS.length)), smoothstep(.2, .8, fract(h)));
+  };
+  // The lamp's power `age` seconds after touching the water, in the colours
+  // of the hop's hue on; `far`, how far it has come: the rings keep more of
+  // themselves over distance than a lamp's light does.
+  const pulses = (age, hue, far, blur) => {
+    const n = age.div(gap).toVar(), ring = floor(n).toVar(), f = fract(n).mul(gap).toVar();
+    // The pulse's mean over `blur` seconds: the haze, in steps longer than a
+    // pulse, still gets all of it.
+    const since = t => exp(max(t, 0).negate().div(width)).oneMinus().mul(width);
+    const shape = since(f).sub(since(f.sub(blur))).div(blur);
+    return spectrum(hue.add(ring.mul(.115))).mul(shape.mul(exp(ring.mul(gap).negate().div(decay))).mul(flash).mul(far.mul(far).mul(.05).add(1)));
+  };
+  // The light reaching `x` after a further way `late` (metres).
+  function arriving(x, late = 0, blur = .012) {
+    const clock = float(late).div(speed).negate().toVar(), hop = int(HOPS - 1).toVar();
+    Loop(HOPS, ({ i }) => {
       const a = from.element(i);
-      If(x.sub(a.xyz).length().lessThanEqual(slowness.mul(clock.sub(a.w))), () => { leg.assign(i); Break(); });
+      If(x.sub(a.xyz).length().lessThanEqual(speed.mul(clock.sub(a.w))), () => { hop.assign(i); Break(); });
     });
-    const a = from.element(leg).toVar(), m = motion.element(leg).toVar(), c = slowness, T = clock.sub(a.w).toVar(), q = x.sub(a.xyz).toVar();
+    const a = from.element(hop).toVar(), m = motion.element(hop).toVar(), hue = hues.element(hop).x, c = speed, T = clock.sub(a.w).toVar(), q = x.sub(a.xyz).toVar();
+    // Along a straight line first, then bent to the arc by Newton's method.
     const A = c.mul(c).sub(dot(m.xyz, m.xyz)), B = c.mul(c).mul(T).sub(dot(q, m.xyz)).toVar(), K = c.mul(c).mul(T).mul(T).sub(dot(q, q));
-    const age = B.sub(sqrt(max(0, B.mul(B).sub(A.mul(K))))).div(A).max(0).toVar();
-    // (m.w is 1 for a leg begun in mid-air, by a click: no front to it.)
-    const front = smoothstep(0, .05, age).toVar();
-    const before = colors.element(min(leg.add(1), LEGS - 1)), own = colors.element(leg);
-    const color = mix(before.rgb, own.rgb, front.max(m.w));
-    // (A flash keeps more of itself over distance than a lamp would, so its
-    // front still shows on the far wall.)
-    const reach = age.negate().add(T).mul(c).mul(.35).add(1);
-    const power = steady.add(flash.mul(reach).mul(own.w).mul(exp(age.negate().div(decay))).mul(front.max(m.w)));
-    return { position: a.xyz.add(m.xyz.mul(age)).toVar(), power: color.mul(power).toVar() };
+    const age = B.sub(sqrt(max(0, B.mul(B).sub(A.mul(K))))).div(A).clamp(0, T.max(0)).toVar(), o = vec3(0).toVar(), far = float(0).toVar();
+    const reach = () => { o.assign(q.sub(m.xyz.mul(age)).add(vec3(0, gravity.mul(age).mul(age).mul(.5), 0))); far.assign(o.length().max(1e-4)); };
+    Loop(3, () => {
+      reach();
+      const v = m.xyz.sub(vec3(0, gravity.mul(age), 0));
+      age.assign(age.sub(far.sub(c.mul(T.sub(age))).div(c.sub(dot(o, v).div(far)))).clamp(0, T.max(0)));
+    });
+    reach();
+    // (m.w: how long it had been ringing when this hop began, in mid-air.)
+    const power = vec3(1, .5, .2).mul(steady).add(pulses(age.add(m.w), hue, far, float(blur))).toVar();
+    return { position: x.sub(o).toVar(), way: o.negate().toVar(), far, power };
   }
 
-  // How much of the light at `p` gets past the columns and balls to `x`,
-  // with the penumbra of a lamp of LIGHT's radius (`soft`: more).
-  function visible(x, p, soft = 1) {
+  // How much of the light at `p` gets to `x` between the columns (and under
+  // the arches, for `arches`): the way there crosses the rows of columns one
+  // at a time, along whichever axis it runs most, and passes near at most
+  // one in each.
+  function visible(x, p, { rows = 6, arches = false, soft = 1 } = {}) {
     const shade = float(1).toVar(), way = p.sub(x).toVar();
-    Loop(THINGS, ({ i }) => {
-      const thing = things.element(i).toVar(), mask = maskOf(i).toVar(), flat = way.mul(mask).toVar(), o = thing.xyz.sub(x).mul(mask).toVar();
-      const s = dot(o, flat).div(dot(flat, flat).max(1e-4)).toVar();
-      const clear = flat.mul(s).sub(o).length().sub(thing.w), penumbra = float(LIGHT * soft).mul(s.div(s.oneMinus().max(.02))).clamp(.012, 1.2).toVar();
-      shade.mulAssign(select(s.greaterThan(.002).and(s.lessThan(.998)), smoothstep(penumbra.negate(), penumbra, clear), 1));
-    });
+    const cross = (along, across, columns) => {
+      const w = way[along].toVar(), step = select(w.lessThan(0), -1, 1).toVar(), first = floor(x[along].div(BAY).sub(.5).mul(step)).add(1).mul(step).add(.5).mul(BAY).toVar();
+      const inverse = float(1).div(select(abs(w).lessThan(1e-4), 1e-4, w)).toVar();
+      const lean = columns ? abs(w).div(vec2(way.x, way.z).length().max(1e-4)).toVar() : null;
+      Loop(rows, ({ i }) => {
+        const s = first.add(step.mul(BAY).mul(float(i))).sub(x[along]).mul(inverse).toVar();
+        If(s.greaterThanEqual(1).or(s.lessThan(0)), () => { Break(); });
+        const u = fract(x[across].add(way[across].mul(s)).div(BAY)).sub(.5).mul(BAY).toVar();
+        const blur = float(LIGHT * soft).mul(s.div(s.oneMinus().max(.03))).clamp(.012, .5).toVar();
+        // (u: from the middle of the bay; the columns stand at its ends.)
+        if (columns) shade.mulAssign(select(way.xz.length().mul(s).greaterThan(COLUMN * 1.02), smoothstep(blur.negate(), blur, float(BAY / 2).sub(abs(u)).mul(lean).sub(COLUMN)), 1));
+        if (arches) {
+          const y = abs(x.y).add(way.y.mul(s)).sub(SPRING).toVar();
+          shade.mulAssign(select(y.greaterThan(0).and(way.length().mul(s).greaterThan(.05)), smoothstep(blur, blur.negate(), vec2(u, y).length().sub(ARCH)), 1));
+        }
+      });
+    };
+    const alongX = abs(way.x).greaterThan(abs(way.z));
+    If(alongX, () => { cross('x', 'z', true); }).Else(() => { cross('z', 'x', true); });
+    if (arches) If(alongX, () => { cross('z', 'x', false); }).Else(() => { cross('x', 'z', false); });
     return shade;
   }
 
-  // Irradiance / pi of the light itself at `x` with normal `n`.
-  function direct(x, n, late) {
-    const light = arriving(x, late), way = light.position.sub(x).toVar(), d2 = dot(way, way).toVar();
-    const facing = dot(n, way).div(sqrt(d2)).max(0);
-    return { light, irradiance: light.power.mul(facing).mul(visible(x.add(n.mul(.004)), light.position)).div(d2.add(.06)) };
+  // ---- The water: rings running out from where the lamp has touched it,
+  // and a slow swell. Its slope at `w` (x, z), and how it bends.
+  function ripples(w, far = float(0)) {
+    const slope = vec2(0).toVar(), bend = float(0).toVar();
+    Loop(TOUCHES, ({ i }) => {
+      const t = touches.element(i).toVar(), o = w.sub(t.xy).toVar(), r = o.length().max(.02).toVar(), age = t.z;
+      const front = r.sub(age.mul(1.35)).toVar(), k = float(15);
+      const size = exp(front.mul(front).mul(-3.2).div(age.mul(.35).add(.25))).mul(exp(age.mul(-.42))).div(sqrt(r.add(.25))).mul(smoothstep(0, .1, age)).mul(waves).toVar();
+      slope.addAssign(o.div(r).mul(cos(front.mul(k)).mul(size)));
+      bend.addAssign(sin(front.mul(k)).mul(size));
+    });
+    const s = vec2(sin(w.y.mul(2.1).add(w.x.mul(1.3)).add(swell)), sin(w.x.mul(1.7).sub(w.y.mul(.9)).add(swell.mul(1.3)))).mul(.035).toVar();
+    return { slope: slope.mul(.1).add(s.mul(.12)), bend };
+  }
+  const swell = uniform(0);
+
+  // The light on `x`, normal `n`: from the lamp, from its image in the water
+  // (its rings bent by the ripples into moving bands), and from the stone
+  // all round, later still. `view`, towards the camera, for the wet stone's
+  // gleam.
+  function on(x, n, view, arches) {
+    const lamp = arriving(x), l = lamp.way.div(lamp.far).toVar(), start = x.add(n.mul(.01)).toVar();
+    const lit = visible(start, lamp.position, { arches }).toVar();
+    const direct = lamp.power.mul(lit).div(lamp.far.mul(lamp.far).add(.05)).toVar();
+    const facing = dot(n, l).max(0), h = normalize(l.add(view)), gleam = pow(dot(n, h).max(0), 48).mul(1.6).add(pow(dot(n, h).max(0), 10).mul(.12));
+    // As seen from under the water, everything the other way up.
+    const below = vec3(x.x, x.y.negate(), x.z).toVar(), image = arriving(below), m = image.way.mul(vec3(1, -1, 1)).div(image.far).toVar();
+    const where = x.xz.add(image.way.xz.mul(x.y.div(x.y.add(image.position.y).max(.01)))).toVar();
+    const { bend } = ripples(where), focus = bend.mul(min(x.y, 3)).mul(1.1), bands = exp(focus.mul(2.2)).min(5);
+    const grazing = float(.12).add(pow(abs(m.y).oneMinus(), 3).mul(.6));
+    const shown = visible(start, vec3(image.position.x, image.position.y.negate(), image.position.z)).toVar();
+    const mirrored = image.power.mul(shown).mul(bands).mul(grazing).mul(mirror).div(image.far.mul(image.far).add(.05)).mul(dot(n, m).max(0));
+    const later = arriving(x, 3.2), round = later.power.mul(dot(n, later.way.div(later.far)).mul(.35).add(.65)).div(later.far.mul(later.far).add(7)).mul(glow).mul(.16);
+    return { diffuse: direct.mul(facing).add(mirrored).add(round), specular: direct.mul(gleam).mul(smoothstep(0, .1, facing)) };
   }
 
-  // The way from `o` along `d` to the first surface, and its normal and kind
-  // (0 the room, 1 a column, 2 a ball).
-  function trace(o, d) {
-    const far = ROOM.sub(o.sub(MIDDLE).mul(d.sign())).div(abs(d).max(1e-5)).toVar();
-    const distance = min(far.x, far.y, far.z).toVar(), kind = float(0).toVar();
-    const normal = select(far.x.lessThanEqual(distance), vec3(1, 0, 0), select(far.y.lessThanEqual(distance), vec3(0, 1, 0), vec3(0, 0, 1))).mul(d.sign().negate()).toVar();
-    Loop(THINGS, ({ i }) => {
-      const thing = things.element(i).toVar(), mask = maskOf(i).toVar(), m = o.sub(thing.xyz).mul(mask).toVar(), e = d.mul(mask).toVar();
-      const a = dot(e, e).max(1e-6).toVar(), b = dot(m, e).toVar(), q = b.mul(b).sub(a.mul(dot(m, m).sub(thing.w.mul(thing.w)))).toVar();
-      const s = b.negate().sub(sqrt(q.max(0))).div(a).toVar();
-      If(q.greaterThan(0).and(s.greaterThan(1e-3)).and(s.lessThan(distance)), () => {
-        distance.assign(s); normal.assign(m.add(e.mul(s)).div(thing.w)); kind.assign(select(i.lessThan(COLUMNS.length), 1, 2));
-      });
-    });
-    return { distance, normal, kind };
-  }
-
-  // ---- The probes: light from all round, in two bands of spherical
-  // harmonics, a texture a colour. `kept` is read, `fresh` written.
-  const volume = name => [0, 1, 2].map(i => {
-    const t = new Storage3DTexture(...GRID);
-    t.type = HalfFloatType; t.minFilter = t.magFilter = LinearFilter; t.name = `${name} ${'RGB'[i]}`; t.generateMipmaps = false;
-    return t;
-  });
-  const kept = volume('Echoes'), fresh = volume('Echoes, new');
-  const place = x => x.sub(MIDDLE).div(ROOM.mul(2)).add(.5).clamp(0, 1);
-  // Irradiance / pi from the walls.
-  function bounced(x, n) {
-    const at = place(x.add(n.mul(.35))), weights = vec4(.282095, vec3(.325735).mul(n));
-    return vec3(...kept.map(t => dot(texture3D(t, at, int(0)), weights))).max(0).mul(echoes);
-  }
-  const cell = () => uvec3(instanceIndex.mod(GRID[0]), instanceIndex.div(GRID[0]).mod(GRID[1]), instanceIndex.div(GRID[0] * GRID[1]));
-  const gather = Fn(() => {
-    const at = cell().toVar(), uvw = vec3(at).add(.5).div(vec3(...GRID)).toVar(), o = uvw.sub(.5).mul(ROOM.mul(2)).add(MIDDLE).toVar();
-    const r = vec4(0).toVar(), g = vec4(0).toVar(), b = vec4(0).toVar();
-    Loop(RAYS, ({ i }) => {
-      // A spiral over the sphere, turned a little each frame.
-      const k = float(i).add(fract(turn.mul(.7548777))), y = k.div(RAYS).mul(2).oneMinus().toVar(), a = float(i).mul(2.3999632).add(turn.mul(3.883222)).toVar(), s = sqrt(y.mul(y).oneMinus().max(0));
-      const d = vec3(cos(a).mul(s), y, sin(a).mul(s)).toVar(), hit = trace(o, d), x = o.add(d.mul(hit.distance)).toVar();
-      const light = direct(x, hit.normal, hit.distance).irradiance.add(bounced(x, hit.normal)).mul(select(hit.kind.equal(2), .75, .5)).toVar();
-      const basis = vec4(.282095, d.mul(.488603)).toVar();
-      r.addAssign(basis.mul(light.r)); g.addAssign(basis.mul(light.g)); b.addAssign(basis.mul(light.b));
-    });
-    [r, g, b].forEach((sum, i) => {
-      const next = mix(texture3D(kept[i], uvw, int(0)), sum.mul(PI.mul(4 / RAYS)), blend);
-      textureStore(storageTexture3D(fresh[i]).toWriteOnly(), at, next).toWriteOnly();
-    });
-  })().compute(PROBES).setName('Gather echoes');
-  const keep = Fn(() => {
-    const at = cell().toVar(), uvw = vec3(at).add(.5).div(vec3(...GRID));
-    kept.forEach((t, i) => textureStore(storageTexture3D(t).toWriteOnly(), at, texture3D(fresh[i], uvw, int(0))).toWriteOnly());
-  })().compute(PROBES).setName('Keep echoes');
-
-  let frame = 0;
   return {
-    now, flash, steady, echoes, arriving, visible, direct, trace, bounced,
-    // The flight so far to the GPU, and the probes on by `dt`.
-    update(dt, settings) {
-      // Times are sent relative to now: floats keep their precision however
-      // long the page has been open.
-      path.legs.forEach((leg, i) => {
-        from.array[i].set(...leg.from, leg.start - path.time);
-        motion.array[i].set(...leg.velocity, leg.flash < 1 ? 1 : 0);
-        colors.array[i].set(...COLORS[leg.color], leg.flash);
+    arriving, visible, ripples, on, speed,
+    update(settings) {
+      // Times go over relative to now, so they keep their precision.
+      path.hops.forEach((h, i) => {
+        from.array[i].set(...h.from, h.start - path.time);
+        motion.array[i].set(...h.velocity, h.age);
+        hues.array[i].x = h.hue;
       });
-      slowness.value = settings.lightSpeed; decay.value = path.decay = settings.decay;
-      flash.value = settings.flash; echoes.value = settings.echoes;
-      if (dt > 0) {
-        blend.value = frame ? 1 - Math.exp(-dt / .09) : 1; turn.value = frame % 1024;
-        frame++;
-        renderer.compute(gather); renderer.compute(keep);
-      }
+      const wet = path.hops.filter(h => h.age === 0);
+      touches.array.forEach((t, i) => wet[i] ? t.set(wet[i].from[0], wet[i].from[2], path.time - wet[i].start, 0) : t.set(0, 0, 99, 0));
+      swell.value = path.time * .7 % (Math.PI * 200);
+      gravity.value = path.gravity;
+      speed.value = settings.lightSpeed; steady.value = settings.steady; flash.value = settings.flash; decay.value = settings.decay; gap.value = settings.gap; width.value = settings.width;
+      glow.value = settings.echoes; mirror.value = settings.echoes; waves.value = settings.ripples;
     }
   };
 }
