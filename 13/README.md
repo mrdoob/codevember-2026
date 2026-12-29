@@ -21,7 +21,7 @@ Open **http://localhost:8013/**. The Python 3 preview server disables caching of
 - **Mouse drag** looks around during automatic flight or manual navigation. Dragging during flight changes the view while the camera keeps moving; the view offset stays after release.
 - **Touch** uses one joystick: drag up/down to move and left/right to turn. It appears at the first touch position, remains anchored there, and hides on release or cancellation. Additional fingers do not steer or look around.
 - **Space** pauses or resumes. **R** restarts the flight facing forward. **H** hides the header, settings, and map. **M** toggles the maze plan.
-- **Audio off / Audio on**, at the bottom left, starts or mutes the score without taking over the camera. Scene interactions also enable sound; a deliberate mute stays muted. This is the only footer control.
+- **Audio off / Audio on**, at the bottom right, starts or mutes the score without taking over the camera. Scene interactions also enable sound; a deliberate mute stays muted. This is the only footer control.
 - **Settings** controls flight and walking speeds, eye height, sound, fog, lighting, snow, exposure, bloom, resolution, and meshlet visualization.
 
 Hidden tabs stop advancing. Losing focus or canceling a touch clears held input.
