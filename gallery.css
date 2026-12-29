@@ -32,6 +32,8 @@ a:focus-visible {
 }
 
 .page {
+  --columns: 8;
+
   max-width: 1600px;
   margin: auto;
   padding: 0 32px 32px;
@@ -93,8 +95,6 @@ h1 {
 /* Gallery */
 
 .grid {
-  --columns: 8;
-
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: 12px;
@@ -145,28 +145,70 @@ h1 {
   color: inherit;
 }
 
+/* Footer */
+
+footer {
+  padding-top: 48px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 20px;
+  letter-spacing: .04em;
+}
+
+footer h2 {
+  margin: 0 0 12px;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+footer ul {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+footer a {
+  display: block;
+  width: fit-content;
+  color: var(--foreground);
+}
+
+footer .handle {
+  color: var(--muted);
+}
+
+footer a:hover {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
 /* Responsive layout */
 
 @media (max-width: 1300px) {
-  .grid {
+  .page {
     --columns: 6;
   }
 }
 
 @media (max-width: 1100px) {
-  .grid {
+  .page {
     --columns: 5;
   }
 }
 
 @media (max-width: 900px) {
-  .grid {
+  .page {
     --columns: 4;
   }
 }
 
 @media (max-width: 700px) {
   .page {
+    --columns: 3;
+
     padding: 0 16px 24px;
   }
 
@@ -186,9 +228,20 @@ h1 {
   }
 
   .grid {
-    --columns: 3;
-
     gap: 8px;
+  }
+
+  footer {
+    padding-top: 32px;
+  }
+
+  footer ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  footer a {
+    padding: 2px 0;
   }
 
   .label {
