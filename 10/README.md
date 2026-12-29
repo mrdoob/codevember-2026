@@ -118,7 +118,7 @@ The refracted-light area-ratio technique is inspired by [Evan Wallace's WebGL Wa
 
 The video uses the previous days' format: a silent **60-second, 1024 × 1024 H.264 MP4 at 30 fps**, rendered at 1536 × 1536 and downsampled. Each of the eight saved views lasts six seconds, followed by six seconds each revisiting Amber school and Azure school. Cuts are immediate. The simulation advances continuously, with the existing slow orbit in architectural views and live school tracking in fish views.
 
-The title, description and collapsed Settings label appear at √2 UI scale; the footer and cursor are omitted. Reflection history settles at each cut without advancing the animation or adding duplicate video frames.
+The title and collapsed Settings label appear at √2 UI scale; the footer and cursor are omitted. Reflection history settles at each cut without advancing the animation or adding duplicate video frames.
 
 Start the experiment on port 8010, then start the receiver in another terminal (FFmpeg and FFprobe must be on PATH):
 

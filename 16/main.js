@@ -8,6 +8,7 @@ import { createSpores } from './spores.js';
 import { createPostProcessing } from './post-processing.js';
 import { createDisplayRenderer, createDisplayOutput } from './display-output.js';
 import { EXPOSURE_DEFAULT } from './tone-mapping.js';
+import { createSettings, createSettingsPanel } from './settings.js';
 
 export async function startExperiment(){
   const canvas=document.querySelector('canvas'),status=document.querySelector('#status');
@@ -37,7 +38,7 @@ export async function startExperiment(){
   await new Promise(resolve=>setTimeout(resolve,30));
   const spores=createSpores(4194304,materials.optics);
   const post=createPostProcessing(renderer,scene,camera,spores,materials,displayOutput);
-  const settings={paused:false,adaptive:true,orbit:true,resolution:1.5};
+  const settings=createSettings();
   const metrics={frames:0,fps:0,frameMs:0,particleCount:spores.count,adjustments:[],device:renderer.backend.device.adapterInfo??null};
   let manual=false,last=0,frameWindow=[],windowStart=0,settleUntil=performance.now()+7000,ceiling=spores.maxCount,ceilingUntil=0;
   function resize(){
@@ -46,7 +47,6 @@ export async function startExperiment(){
     camera.position.sub(controls.target).multiplyScalar(Math.max(1,.95/camera.aspect)/previousFit).add(controls.target);
     const ratio=Math.min(devicePixelRatio,settings.resolution,Math.sqrt(4194304/(innerWidth*innerHeight)));
     camera.updateProjectionMatrix();renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);
-    document.getElementById('resolution-value').textContent=ratio.toFixed(2)+'×';
     spores.pixelWorld.value=2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*4.7/(innerHeight*ratio);settleUntil=performance.now()+4000;
   }
   resize();window.addEventListener('resize',resize);
@@ -64,55 +64,25 @@ export async function startExperiment(){
   function render(){sync();spores.prepareRender(renderer,camera);post.render();metrics.frames++;}
   function advance(dt){if(!Number.isFinite(dt)||dt<0)throw new Error('Expected a finite, nonnegative timestep.');spores.step(renderer,Math.min(dt,.05));controls.update(dt);}
   function setCount(count){
-    spores.setCount(count);metrics.particleCount=spores.count;
-    const select=document.querySelector('#particles'),value=String(spores.count);
-    select.querySelector('[data-adaptive]')?.remove();
-    if(![...select.options].some(option=>option.value===value)){
-      const option=new Option(spores.count.toLocaleString(),value);option.dataset.adaptive='';select.append(option);
-    }
-    select.value=value;
+    spores.setCount(count);metrics.particleCount=settings.particles=spores.count;
   }
-  setCount(spores.count);document.querySelector('#pause').checked=settings.paused;
+  setCount(spores.count);
   const api=window.spore={renderer,scene,camera,controls,materials,mushrooms,forest,spores,post,meshlets,lightRig,settings,metrics,displayOutput,resetView,render,advance,setCount,
     get manual(){return manual;},set manual(v){manual=!!v;last=0;},
     inspect(){return {fps:metrics.fps,frameMs:metrics.frameMs,particles:spores.count,moss:forest.stats,adapter:renderer.backend.device.adapterInfo,draws:renderer.info.render.drawCalls,triangles:renderer.info.render.triangles,display:displayOutput.inspect(),grading:{exposure:renderer.toneMappingExposure,...post.tone.values()}};}
   };
-  document.querySelector('#settings-toggle').onclick=()=>{const panel=document.querySelector('#settings');panel.hidden=!panel.hidden;document.querySelector('#settings-toggle').setAttribute('aria-expanded',String(!panel.hidden));};
-  const bind=(id,cb)=>document.querySelector('#'+id).addEventListener('input',e=>cb(e.target));
-  bind('orbit',el=>settings.orbit=el.checked);bind('pause',el=>settings.paused=el.checked);
-  bind('wind',el=>spores.wind.value=+el.value);bind('brightness',el=>spores.brightness.value=+el.value);
-  bind('sss',el=>materials.sss.value=+el.value);
-  bind('glow',el=>materials.glow.value=+el.value);
-  bind('resolution',el=>{settings.resolution=+el.value;resize();});
-  const updateGradeValues=()=>{
-    for(const [key,value] of Object.entries({exposure:renderer.toneMappingExposure,...post.tone.values()})){
-      document.getElementById(key).value=value;document.getElementById(key+'-value').textContent=value.toFixed(2);
-    }
-  };
-  bind('exposure',el=>{renderer.toneMappingExposure=+el.value;updateGradeValues();});
-  for(const key of Object.keys(post.tone.grade))bind(key,el=>{post.tone.grade[key].value=+el.value;updateGradeValues();});
-  document.querySelector('#reset-grade').onclick=()=>{post.tone.reset();renderer.toneMappingExposure=EXPOSURE_DEFAULT;updateGradeValues();};
-  document.querySelector('#copy-grade').onclick=async()=>{
-    const button=document.querySelector('#copy-grade');
-    try{await navigator.clipboard.writeText(JSON.stringify({exposure:renderer.toneMappingExposure,...post.tone.values(),hdrPeak:displayOutput.peak},null,2));button.textContent='Copied';}
-    catch{button.textContent='Copy unavailable';}
-    setTimeout(()=>button.textContent='Copy values',1600);
-  };
-  bind('display-mode',el=>displayOutput.setMode(el.value));
-  bind('hdr-peak',el=>displayOutput.setPeak(+el.value));
-  displayOutput.onChange(()=>{
-    document.querySelector('#display-status').textContent=displayOutput.active?'HDR output':'SDR output';
-    document.querySelector('#hdr-peak').disabled=!displayOutput.active;
-    document.querySelector('#hdr-peak-value').textContent=displayOutput.peak.toFixed(1)+'×';
-  });
-  updateGradeValues();
-  bind('adaptive',el=>{settings.adaptive=el.checked;ceiling=spores.maxCount;settleUntil=performance.now()+4000;});
-  bind('particles',el=>{settings.adaptive=false;document.querySelector('#adaptive').checked=false;setCount(+el.value);});
-  bind('meshlets',el=>meshlets.debug=el.checked);document.querySelector('#reset').onclick=resetView;
+  const performanceInfo={fps:'—',moss:forest.stats.leaves.toLocaleString()};
+  api.gui=createSettingsPanel(settings,{spores,materials,meshlets,post,renderer,displayOutput},{
+    resetView,
+    resetGrade(){post.tone.reset();renderer.toneMappingExposure=EXPOSURE_DEFAULT;},
+    adaptive(){ceiling=spores.maxCount;settleUntil=performance.now()+4000;},
+    particles(count){settings.adaptive=false;setCount(count);},
+    resolution:resize
+  },performanceInfo);
   window.addEventListener('keydown',e=>{
     if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.closest?.('button, summary'))return;
-    if(e.code==='Space'){e.preventDefault();settings.paused=!settings.paused;document.querySelector('#pause').checked=settings.paused;}
-    if(e.code==='KeyR')resetView();if(e.code==='KeyH')document.body.classList.toggle('hide-ui');
+    if(e.code==='Space'){e.preventDefault();settings.paused=!settings.paused;}
+    if(e.code==='KeyR')resetView();if(e.code==='KeyH')document.body.classList.toggle('ui-hidden');
   });
   document.addEventListener('visibilitychange',()=>{last=0;frameWindow=[];settleUntil=performance.now()+4000;});
   renderer.onDeviceLost=info=>{status.hidden=false;status.textContent=`Graphics device lost: ${info.message}. Reload to restart.`;};
@@ -133,7 +103,7 @@ export async function startExperiment(){
       const measured=sorted.slice(trim,sorted.length-trim);
       const mean=measured.reduce((a,b)=>a+b,0)/measured.length;
       metrics.frameMs=mean;metrics.fps=1000/mean;
-      document.querySelector('#metrics').textContent=`${spores.count.toLocaleString()} spores · ${metrics.fps.toFixed(1)} fps\n${forest.stats.leaves.toLocaleString()} moss leaves`;
+      performanceInfo.fps=metrics.fps.toFixed(1);
       if(settings.adaptive&&!settings.paused&&now>settleUntil){
         if(now>ceilingUntil)ceiling=spores.maxCount;
         let next=spores.count;

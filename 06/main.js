@@ -190,7 +190,6 @@ export async function startExperiment() {
         settings.sunGlow * Math.PI * studio.sunLight.radius ** 2;
       studio.caustics.update(model, settings);
       glass.sync(settings, renderer.getPixelRatio());
-      document.body.classList.toggle("night", settings.daylight < 0.35);
       renderer.toneMappingExposure = settings.exposure;
       post.configure(settings);
     }

@@ -78,7 +78,7 @@ export async function captureVideo({ duration = 60, receiver = 'http://localhost
   }
   function snapshot(time) {
     ctx.drawImage(source, 0, 0, SIZE, SIZE);
-    ctx.save(); overlayText(header.querySelector('span')); overlayText(header.querySelector('p'));
+    ctx.save(); overlayText(header.querySelector('span'));
     const title = panel.querySelector(':scope > .title'), rect = title.getBoundingClientRect();
     ctx.fillStyle = getComputedStyle(title).backgroundColor; ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
     overlayText(title, '▸ SETTINGS', true);

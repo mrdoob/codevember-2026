@@ -1,20 +1,31 @@
 * { box-sizing: border-box; }
+/* One label color for the header, the closed settings title, the loading text and the controls. */
+:root { --label: #e5e7ceb8; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #25291e; color: #e5e7ce; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 [hidden] { display: none !important; }
 main { position: fixed; inset: 0; }
 canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: none; }
 canvas:active { cursor: grabbing; }
-header { position: fixed; z-index: 2; top: 24px; left: 28px; letter-spacing: .16em; pointer-events: none; text-shadow: 0 1px 12px #14201099; }
+header { position: fixed; z-index: 2; top: 24px; left: 28px; letter-spacing: .16em; color: var(--label); pointer-events: none; }
 header a { color: inherit; text-decoration: none; pointer-events: auto; }
-header p { margin: 6px 0 0; color: #d4d9b5aa; letter-spacing: normal; }
-#status { position: fixed; inset: 50% 24px auto; text-align: center; pointer-events: none; letter-spacing: .05em; }
+#status { position: fixed; right: 28px; bottom: 22px; max-width: calc(100vw - 56px); font-size: 10px; letter-spacing: .1em; text-align: right; text-transform: uppercase; color: var(--label); pointer-events: none; }
+#controls { position: fixed; left: 28px; bottom: 22px; margin: 0; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--label); pointer-events: none; }
+#controls .touch { display: none; }
+@media (pointer: coarse) { #controls .keys { display: none; } #controls .touch { display: inline; } }
 #focus-mark { position: fixed; width: 26px; height: 26px; margin: -13px; border: 1px solid #eef1d899; border-radius: 50%; pointer-events: none; transition: opacity .4s; }
-.lil-gui.root { top: 20px; right: 28px; max-height: calc(100dvh - 110px); }
-.lil-gui.root, .lil-gui.root .lil-gui { --background-color: #242b21ed; --text-color: #d0d8bc; --title-background-color: #30392ade; --title-text-color: #e0e6ce; --widget-color: #3d4933; --hover-color: #4b5a3c; --focus-color: #586745; --number-color: #c8dc9d; --string-color: #c8dc9d; --font-size: 11px; }
-.lil-gui.root > .children { overflow-y: auto; max-height: calc(100dvh - 160px); }
+.lil-gui.root { top: 20px; right: 28px; max-height: calc(100dvh - 40px); }
+.lil-gui.root, .lil-gui.root .lil-gui { --background-color: #242b21ed; --text-color: #d0d8bc; --title-background-color: transparent; --title-text-color: #e0e6ce; --widget-color: #3d4933; --hover-color: #4b5a3c; --focus-color: #586745; --number-color: #c8dc9d; --string-color: #c8dc9d; --font-size: 11px; --font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .lil-gui.root, .lil-gui.root * { text-transform: uppercase; }
-@media (max-width: 600px) {
-  header { left: 16px; top: 20px; font-size: 10px; }
-  header p { font-size: 9px; }
-  .lil-gui.root { right: 16px; top: 78px; }
+.lil-gui.root.closed, .lil-gui.root .lil-gui { background-color: transparent; }
+.lil-gui.root.closed { --title-text-color: var(--label); }
+.lil-gui.root .title { text-align: center; }
+.lil-gui.root > .title { font-weight: 400; letter-spacing: .16em; }
+@media (max-width: 650px) {
+  header { top: 20px; left: 18px; font-size: 9px; letter-spacing: .08em; }
+  .lil-gui.root { top: 9px; right: 18px; }
+  .lil-gui.root.closed { width: auto; }
+  .lil-gui.root > .title { font-size: 9px; letter-spacing: .08em; }
+  .lil-gui.root.closed > .title { padding-right: 0; }
+  #controls { left: 18px; bottom: 18px; font-size: 9px; letter-spacing: .06em; }
+  #status { left: 18px; right: 18px; bottom: 40px; max-width: none; font-size: 9px; letter-spacing: .06em; }
 }

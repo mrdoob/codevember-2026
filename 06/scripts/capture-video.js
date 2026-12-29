@@ -25,10 +25,9 @@ export function createCaptureSession({ renderSize = 1536 } = {}) {
   const elements = [
     document.querySelector("header"),
     gui.domElement,
-    document.querySelector("#effect-controls"),
-    document.querySelector("#light-controls"),
+    document.querySelector("#buttons"),
   ];
-  const buttons = [...document.querySelectorAll(".effect-row button")];
+  const buttons = [...document.querySelectorAll("#buttons button")];
   const previous = {
     settings: { ...settings },
     clock: { ...clock },
@@ -80,11 +79,11 @@ export function createCaptureSession({ renderSize = 1536 } = {}) {
   camera.updateProjectionMatrix();
   gui.close();
   elements.forEach((e) => (e.style.zoom = uiScale));
-  elements[0].style.left = elements[2].style.left = `${28 / uiScale}px`;
-  elements[1].style.right = elements[3].style.right = `${28 / uiScale}px`;
+  elements[0].style.left = `${28 / uiScale}px`;
+  elements[1].style.right = elements[2].style.right = `${28 / uiScale}px`;
   elements[0].style.top = `${24 / uiScale}px`;
   elements[1].style.top = `${19 / uiScale}px`;
-  elements[2].style.bottom = elements[3].style.bottom = `${23 / uiScale}px`;
+  elements[2].style.bottom = `${12 / uiScale}px`;
   document
     .querySelector("#compare-toggle")
     .setAttribute("aria-pressed", "false");
@@ -126,10 +125,9 @@ export function createCaptureSession({ renderSize = 1536 } = {}) {
   function snapshot(frame) {
     ctx.drawImage(source, 0, 0, SIZE, SIZE);
     text(elements[0].querySelector("span"));
-    text(elements[0].querySelector("p"));
     text(gui.domElement.querySelector(":scope > .title"), "› SETTINGS", true);
     for (const button of buttons)
-      text(button, button.textContent.trim(), true);
+      text(button, button.textContent.trim().toUpperCase(), true);
     const indicator = dragIndicatorAt(frame.time);
     if (indicator) {
       const p = camera.position

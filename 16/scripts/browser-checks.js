@@ -22,7 +22,7 @@ export async function checkScene() {
   try {
     s.manual=true;s.settings.adaptive=false;s.settings.orbit=false;s.render();
     s.setCount(333333);
-    check('density control reflects a non-preset adaptive count',+document.querySelector('#particles').value===s.spores.count,s.spores.count);
+    check('density control reflects a non-preset adaptive count',s.settings.particles===s.spores.count,s.spores.count);
     const before=await read(s.spores.positions);
     for(let i=0;i<180;i++)s.advance(1/60);
     const moving=await read(s.spores.positions),velocity=await read(s.spores.velocities);
@@ -76,7 +76,6 @@ export async function checkScene() {
     s.manual=true;s.setCount(saved.count);s.spores.wind.value=saved.wind;
     s.settings.paused=saved.paused;s.settings.orbit=saved.orbit;s.settings.adaptive=saved.adaptive;
     s.camera.position.copy(saved.position);s.controls.target.copy(saved.target);s.controls.update();s.render();s.manual=saved.manual;
-    document.querySelector('#pause').checked=saved.paused;document.querySelector('#orbit').checked=saved.orbit;
   }
   return {date:new Date().toISOString(),viewport:[innerWidth,innerHeight],results};
 }

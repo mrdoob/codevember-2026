@@ -106,7 +106,6 @@ export function createCaptureSession({ renderSize = 1536 } = {}) {
     ctx.drawImage(source, 0, 0, SIZE, SIZE);
     ctx.save();
     text(header.querySelector("span"));
-    text(header.querySelector("p"));
     text(panel.querySelector(":scope > .title"), "› SETTINGS", true);
     ctx.restore();
   }
