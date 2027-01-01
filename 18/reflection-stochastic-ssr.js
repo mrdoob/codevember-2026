@@ -2,6 +2,7 @@ import { Fn, float, sample, screenUV, unpackRGBToNormal, vec2, vec4 } from 'thre
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
+import { floorBRDF } from './reflection-ssr.js';
 
 // Stochastic GGX ray marching with the dedicated specular reprojection and
 // recurrent denoiser from the pinned three.js stochastic SSR example.
@@ -20,22 +21,15 @@ export function createStochasticFloorSSR({
   // floorSSR.rgb holds the material's actual F0; alpha is roughness + 1
   // for floor pixels and zero elsewhere. This discard occurs in the trace
   // shader, without discarding non-floor geometry from its depth input.
-  const floorSpecular = Fn(() => {
+  const roughness = Fn(() => {
     materialNode.a.lessThanEqual(.5).discard();
-    return materialNode.rgb;
+    return materialNode.a.sub(1).clamp(0, 1);
   })();
-  const roughness = materialNode.a.sub(1).clamp(0, 1);
   const effect = ssr(colorNode, depthNode, normalNode, {
     camera,
     stochastic: true,
     binaryRefine: true,
-    metalnessNode: float(0),
-    reflectNonMetals: true,
-    specularNode: floorSpecular,
-    specularF90Node: float(1),
-    roughnessNode: roughness,
-    environmentNode: null,
-    envImportanceSampling: false
+    roughnessNode: roughness
   });
   effect.resolutionScale = 1;
   effect.quality.value = .5;
@@ -91,9 +85,9 @@ export function createStochasticFloorSSR({
   const reflection = sample(coordinate => {
     const floor = materialNode.sample(coordinate).a.greaterThan(.5).select(float(1), float(0));
     // Denoiser alpha stores history weight, not reflection coverage. Its RGB
-    // already includes the stochastic sample's BRDF weight; do not multiply
-    // by alpha or apply Fresnel again here.
-    return vec4(result.sample(coordinate).rgb.mul(floor).mul(intensityNode), floor);
+    // is the traced radiance, which the floor's BRDF weights here; do not
+    // multiply by alpha.
+    return vec4(result.sample(coordinate).rgb.mul(floorBRDF({ depthNode, normalNode, materialNode, camera }, coordinate)).mul(floor).mul(intensityNode), floor);
   });
 
   return {

@@ -1,5 +1,15 @@
-import { float, sample, screenUV, vec4 } from 'three/tsl';
+import { EnvironmentBRDF, float, getViewPosition, sample, screenUV, uniform, vec4 } from 'three/tsl';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+
+// How much of the traced radiance the floor reflects, from its F0 and roughness.
+export function floorBRDF({ depthNode, normalNode, materialNode, camera }, coordinate) {
+  const material = materialNode.sample(coordinate);
+  const view = getViewPosition(coordinate, depthNode.sample(coordinate).r, uniform(camera.projectionMatrixInverse)).negate().normalize();
+  return EnvironmentBRDF({
+    dotNV: normalNode.sample(coordinate).dot(view).clamp(),
+    specularColor: material.rgb, specularF90: float(1), roughness: material.a.sub(1).clamp(0, 1)
+  });
+}
 
 // A genuine screen-space ray-march comparison, using the pinned Three.js
 // implementation. Unlike the planar variants it cannot see geometry absent
@@ -25,11 +35,9 @@ export function createFloorSSR({
   const roughness = materialNode.a.sub(1).clamp(0, 1);
   const effect = ssr(colorNode, depthNode, normalNode, {
     camera, stochastic: false, binaryRefine: true,
-    // In mirror-ray mode metalness is only an early-out and an F0 fallback.
-    // Supplying the true F0 separately allows marble (a dielectric) to use
-    // that early-out as a selective floor mask without turning it metallic.
+    // In mirror-ray mode metalness is only an early-out. That allows marble
+    // (a dielectric) to use it as a selective floor mask.
     metalnessNode: mask, reflectNonMetals: false,
-    specularNode: materialNode.rgb, specularF90Node: float(1),
     roughnessNode: roughness
   });
   effect.resolutionScale = resolutionScale;
@@ -45,12 +53,13 @@ export function createFloorSSR({
   effect.blurQuality = blurQuality;
 
   const result = effect.getTextureNode();
-  // SSR returns premultiplied coverage and already applies the material BRDF.
-  // Its roughness blur can bleed across silhouettes; mask the final composite
-  // too, so a floor reflection is never added to a chair or a cathedral wall.
+  // SSR returns radiance premultiplied by its coverage; the floor's BRDF
+  // weights it here. Its roughness blur can bleed across silhouettes; mask
+  // the final composite too, so a floor reflection is never added to a chair
+  // or a cathedral wall.
   const reflection = sample(coordinate => {
     const floor = materialNode.sample(coordinate).a.greaterThan(.5).select(float(1), float(0));
-    return result.sample(coordinate).mul(floor).mul(intensityNode);
+    return result.sample(coordinate).mul(floorBRDF({ depthNode, normalNode, materialNode, camera }, coordinate)).mul(floor).mul(intensityNode);
   });
   return {
     mode: 'ssr', effect, reflection,
