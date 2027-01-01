@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 import { createWoodland } from './woodland.js';
 import { createSoftShadowFilter } from './soft-shadow.js';
+import { FillLight } from './fill-light.js';
 
 export async function createHabitat(scene, renderer, materials, settings) {
   const woodland = createWoodland(materials.stone);
@@ -17,7 +18,7 @@ export async function createHabitat(scene, renderer, materials, settings) {
   // Keep the captured lighting and the paused scene in agreement.
   sky.cloudSpeed.value = 0;
   const fog = new THREE.FogExp2('#18283d', .012);
-  const ambient = new THREE.HemisphereLight('#afc4e8', '#35443e', 1.05);
+  const ambient = new FillLight('#afc4e8', '#35443e', 1.05);
   // A soft directional proxy for the brightest opening in the sky dome.
   // The real solar direction belongs to SkyMesh and is below the horizon at dusk.
   const sun = new THREE.DirectionalLight('#a3bee8', 1.15);

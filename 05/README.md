@@ -6,7 +6,7 @@ A moss-covered rock and three smaller companions rise from a wooded clearing, su
 
 Everything visible is procedural: individual moss leaves, fractured stones, lichen, soil, woodland, sky, and firefly lanterns. There are no image textures, imported models, or HDR files. A generated environment probe provides the reflections and ambient light.
 
-Plain JavaScript with import maps and no build step. Uses three.js [commit `4f5d6bc`](https://github.com/mrdoob/three.js/commit/4f5d6bc0c7ec777e06703b56c7b7089e99be11d5), its experimental **MeshletDrawingPipeline**, **ClusteredLighting**, and **SkyMesh**. **WebGPU is required.** Library modules load from jsDelivr, so an internet connection is needed.
+Plain JavaScript with import maps and no build step. Uses three.js [commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b), its experimental **MeshletDrawingPipeline**, **ClusteredLighting**, and **SkyMesh**. **WebGPU is required.** Library modules load from jsDelivr, so an internet connection is needed.
 
 The GUI module uses jsDelivr's Fastly endpoint at the same commit because the default CDN endpoint returns a package-size error for that file.
 
@@ -117,6 +117,6 @@ Videos, previews, and local reports stay in the ignored `exports/` directory.
 
 ## Sources
 
-- [three.js MeshletDrawingPipeline](https://github.com/mrdoob/three.js/blob/4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/examples/jsm/pipelines/MeshletDrawingPipeline.js) and [MeshletGeometryUtils](https://github.com/mrdoob/three.js/blob/4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/examples/jsm/utils/MeshletGeometryUtils.js).
-- [SkyMesh](https://threejs.org/docs/pages/SkyMesh.html) and [ClusteredLighting](https://github.com/mrdoob/three.js/blob/4f5d6bc0c7ec777e06703b56c7b7089e99be11d5/examples/jsm/lighting/ClusteredLighting.js).
+- [three.js MeshletDrawingPipeline](https://github.com/mrdoob/three.js/blob/e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/pipelines/MeshletDrawingPipeline.js) and [MeshletGeometryUtils](https://github.com/mrdoob/three.js/blob/e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/utils/MeshletGeometryUtils.js).
+- [SkyMesh](https://threejs.org/docs/pages/SkyMesh.html) and [ClusteredLighting](https://github.com/mrdoob/three.js/blob/e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/lighting/ClusteredLighting.js).
 - [Mossy Forest by Greg Zaal / Poly Haven](https://polyhaven.com/a/mossy_forest), used as a visual reference. Its panorama is neither included nor loaded.
