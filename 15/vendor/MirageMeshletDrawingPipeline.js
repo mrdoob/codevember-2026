@@ -32,7 +32,7 @@ import {
 	cameraViewMatrix, atomicAdd, atomicStore, atomicLoad, workgroupId, localId, floatBitsToUint, workgroupArray, workgroupBarrier, packHalf2x16, unpackHalf2x16
 } from 'three/tsl';
 
-import { createMeshlets, ready as clusterProcessingReady, MESHLET_SIZE, MAX_LODS } from 'three/addons/utils/MeshletGeometryUtils.js';
+import { createMeshlets, ready as clusterProcessingReady, MESHLET_SIZE, MAX_LODS } from './MeshletGeometryUtils.js';
 
 // the offsets of the objects are stored as 32-bit floats in the batch table, which represent integers up to 2^24
 

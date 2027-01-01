@@ -37,7 +37,7 @@ Settings expose lighting, GI, clouds, dust, heat distortion, surface relief, ren
 
 ## Rendering
 
-Three.js WebGPURenderer and TSL are pinned to [commit 4f5d6bc](https://github.com/mrdoob/three.js/commit/4f5d6bc0c7ec777e06703b56c7b7089e99be11d5). Local extensions add meshlet LOD dithering, bounded GPU queue allocations, shared cloud transmission and cascade-scaled shadow bias.
+Three.js WebGPURenderer and TSL are pinned to [commit e50fc25](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b). Local extensions add meshlet LOD dithering, bounded GPU queue allocations, shared cloud transmission and cascade-scaled shadow bias.
 
 - **Geology:** 32 seeded rock variants, fractured faces, irregular sediment beds, subtractive weathering and multiscale erosion. Baked signed curvature reveals exposed edges and sheltered hollows. Triplanar mineral textures, strata, altitude and correlated instance colors produce orange/brown sandstone variation. Sanctuary foundations interlock with smaller rock clusters and rubble.
 - **Landscape:** detailed nearby dunes join progressively coarser terrain rings extending 200 km in every direction. Distant ranges use connected ridges and saddles. A seeded heightfield redistributes steep deposits into neighboring slopes, with bicubic reconstruction for continuous gradients. This is a procedural talus approximation, not a geological simulation. Tessellation is concentrated in the background ranges instead of empty plains. Terrain rings explicitly stitch every boundary vertex, including when tessellation decreases; collision queries follow those same triangles. Filtered world-space sand gradients avoid grazing-angle bump bands.
