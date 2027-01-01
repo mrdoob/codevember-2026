@@ -4,7 +4,7 @@ Shapes all the way down.
 
 An endless journey through nested metal primitives. Each object splits into two hollow shells, revealing a colored brushed-metal interior and the next shape inside. Everything is procedural: geometry, colors, surface textures, reflections, and studio lighting.
 
-Plain JavaScript and three.js **0.187.0**, with import maps and no build step. **WebGPU is required.** Runtime dependencies load from jsDelivr.
+Plain JavaScript and three.js [commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b), with import maps and no build step. **WebGPU is required.** Runtime dependencies load from jsDelivr.
 
 ## Run
 
