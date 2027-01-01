@@ -6,7 +6,7 @@ Twelve silkworm cocoons at night, piled together on a bed of mulberry leaves on 
 npm start
 ```
 
-Open <http://localhost:8020/> in a WebGPU browser. There is no build step. The page loads Three.js revision `7260d88` from jsDelivr. `npm test` runs the Node checks of the scene (Day 16's install, through the `node_modules` symlink).
+Open <http://localhost:8020/> in a WebGPU browser. There is no build step. The page loads Three.js revision `e50fc25` from jsDelivr. `npm test` runs the Node checks of the scene (Day 16's install, through the `node_modules` symlink).
 
 ## Controls
 

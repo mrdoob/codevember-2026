@@ -13,7 +13,8 @@
 // faint by their coverage, silk.js; the change stays.)
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
 import { float, Fn, max, texture, uniform, uv, vec4, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
-import { clipAABB, computeHaltonOffsets, flickerReduction, sampleCurrentDepth } from 'three/addons/tsl/utils/TAAUtils.js';
+import { clipAABB, flickerReduction, sampleCurrentDepth } from 'three/addons/tsl/utils/TAAUtils.js';
+import { haltonSequence } from 'three/addons/math/Halton.js';
 import { Reprojection } from 'three/addons/utils/Reprojection.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -587,7 +588,7 @@ class TRAANode extends Node {
 
 export default TRAANode;
 
-const _haltonOffsets = /*@__PURE__*/ computeHaltonOffsets( 32 );
+const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
 
 /**
  * TSL function for creating a TRAA node for Temporal Reprojection Anti-Aliasing.
