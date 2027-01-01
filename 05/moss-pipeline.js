@@ -14,7 +14,7 @@ export class MossDrawingPipeline extends MeshletDrawingPipeline {
       batch.lodCount = 3;
       // r187 registers the batch inside its constructor, before this hook
       // returns. Update row 2.z of that table as well as the retained setting.
-      if (batch.added) culling.tableArray[batch.index * 12 + 10] = batch.lodCount;
+      if (batch.added) culling.tableArray[batch.index * 16 + 10] = batch.lodCount;
     }
     return batch;
   }

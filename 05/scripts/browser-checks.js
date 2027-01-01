@@ -107,7 +107,7 @@ export async function runBrowserChecks(app = window.moss) {
       && batches.reduce((sum, entry) => sum + entry.count, 0) === garden.stats.tufts);
     check('Animated plant bounds remain GPU-cullable', batches.every(entry => entry.batch.unbounded.value === 0));
     check('Moss excludes LODs that prune the canopy into flecks', batches.every(entry => entry.batch.lodCount === 3
-      && entry.batch.culling.tableArray[entry.batch.index * 12 + 10] === 3));
+      && entry.batch.culling.tableArray[entry.batch.index * 16 + 10] === 3));
     const floorBatches = sceneBatches.filter(entry => entry.objects.some(object => object.name.startsWith('Floor moss shoots')));
     check('Floor moss uses GPU meshlets with the leaf-preserving LOD limit', floorBatches.length > 0
       && floorBatches.every(entry => entry.batch?.lodCount === 3)
