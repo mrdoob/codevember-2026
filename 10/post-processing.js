@@ -103,17 +103,13 @@ export function createPostProcessing(
           finish.call(this, b);
           if (material.userData.screenReflection) {
             // Reuse Three's DFG and iridescent metallic/dielectric Fresnel.
-            const metallic = vec3(0).toVar(),
-              multiple = vec3(0).toVar();
-            this.computeMultiscattering(
-              metallic,
-              multiple,
+            const metallic = this.computeMultiscattering(
               specularF90,
               diffuseColor.rgb,
               this.iridescenceF0Metallic,
             );
             specularResponse.assign(
-              mix(this.singleScatteringDielectric, metallic, metalness),
+              mix(this.totalScatteringDielectric, metallic, metalness),
             );
             environmentSpecular.assign(
               b.context.radiance.mul(specularResponse),
@@ -224,14 +220,11 @@ export function createPostProcessing(
   const reflections = ssr(beauty, depth, normals, {
     camera,
     stochastic: true,
-    metalnessNode: float(0),
     // Trace incident radiance. Each finish applies Fresnel exactly once.
-    specularNode: vec3(1),
     roughnessNode: Fn(() => {
       reflective.not().discard();
       return reflectionRoughness;
     })(),
-    diffuseNode: albedo,
     binaryRefine: true,
   });
   reflections.resolutionScale = 0.5;
@@ -240,15 +233,15 @@ export function createPostProcessing(
   // Retain nearby scene hits without treating thin fish as thick volumes.
   reflections.thickness.value = 0.08;
   reflections.mirrorBias.value = 0.25;
-  reflections.screenEdgeFadeBlack = true;
   reflections.screenEdgeFade.value = 0.12;
   const reflectionTexture = reflections.getTextureNode();
-  const hit = reflectionTexture.a
+  const hitDistance = reflections.getHitDistanceNode().r;
+  const hit = hitDistance
     .greaterThan(0)
-    .and(reflectionTexture.a.lessThan(ENV_RAY_LENGTH_THRESHOLD))
+    .and(hitDistance.lessThan(ENV_RAY_LENGTH_THRESHOLD))
     .select(1, 0);
   const waterTransmission = vec3(...WATER_ABSORPTION)
-    .mul(reflectionTexture.a.min(25))
+    .mul(hitDistance.min(25))
     .mul(haze)
     .negate()
     .exp();
@@ -257,7 +250,7 @@ export function createPostProcessing(
     .add(vec3(...WATER_SCATTER).mul(waterTransmission.oneMinus()))
     .mul(surface.a.mod(256).div(255));
   const glassTransmission = vec3(...GLASS_WATER_ABSORPTION)
-    .mul(reflectionTexture.a.min(12))
+    .mul(hitDistance.min(12))
     .mul(haze)
     .negate()
     .exp();
@@ -303,7 +296,7 @@ export function createPostProcessing(
         .a.div(256)
         .floor()
         .equal(1)
-        .select(3, reflectionTexture.sample(uv).a),
+        .select(3, reflections.getHitDistanceNode().sample(uv).r),
     ),
   });
   filteredReflections.maxFrames.value = 6;

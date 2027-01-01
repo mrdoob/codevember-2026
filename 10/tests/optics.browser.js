@@ -6,7 +6,7 @@ export async function checkOptics(app = window.caustic) {
     if (!ok) throw new Error(message);
   };
   assert(
-    REVISION === "188dev" && app.renderer.backend.isWebGPUBackend,
+    REVISION === "189dev" && app.renderer.backend.isWebGPUBackend,
     "Expected native Three.js WebGPU at the pinned SVGF development build.",
   );
   const manual = app.manual;
