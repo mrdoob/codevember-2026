@@ -67,7 +67,7 @@ export function createPostProcessing(renderer, scene, camera, { settings, displa
   ssrPrePass.getTexture('velocity').type = HalfFloatType;
   ssrPrePass.getTexture('floorSSR').type = HalfFloatType;
   const ssrDepth = ssrPrePass.getTextureNode('depth');
-  const ssrNormal = sample(uv => unpackRGBToNormal(ssrPrePass.getTextureNode().sample(uv)).normalize());
+  const ssrNormal = sample(uv => unpackRGBToNormal(ssrPrePass.getTextureNode().sample(uv).rgb).normalize());
   const ssrIntensity = uniform(settings.reflections ? 1 : 0);
   const floorSSR = createFloorSSR({ colorNode: litColor, depthNode: ssrDepth, normalNode: ssrNormal, materialNode: ssrPrePass.getTextureNode('floorSSR'), camera, intensityNode: ssrIntensity });
   const ssrColor = vec4(floorSSR.colorNode.rgb.mul(exposure), litColor.a);

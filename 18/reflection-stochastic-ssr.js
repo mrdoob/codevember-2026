@@ -25,7 +25,14 @@ export function createStochasticFloorSSR({
     materialNode.a.lessThanEqual(.5).discard();
     return materialNode.a.sub(1).clamp(0, 1);
   })();
-  const effect = ssr(colorNode, depthNode, normalNode, {
+  // The filters weigh samples by luminance. Trace at about the strength the
+  // marble reflects, or they suppress the bright hits.
+  const scale = .04;
+  const dimmed = sample(coordinate => {
+    const color = colorNode.sample(coordinate);
+    return vec4(color.rgb.mul(scale), color.a);
+  });
+  const effect = ssr(dimmed, depthNode, normalNode, {
     camera,
     stochastic: true,
     binaryRefine: true,
@@ -84,10 +91,9 @@ export function createStochasticFloorSSR({
   const result = denoise.getTextureNode();
   const reflection = sample(coordinate => {
     const floor = materialNode.sample(coordinate).a.greaterThan(.5).select(float(1), float(0));
-    // Denoiser alpha stores history weight, not reflection coverage. Its RGB
-    // is the traced radiance, which the floor's BRDF weights here; do not
-    // multiply by alpha.
-    return vec4(result.sample(coordinate).rgb.mul(floorBRDF({ depthNode, normalNode, materialNode, camera }, coordinate)).mul(floor).mul(intensityNode), floor);
+    // Denoiser alpha is the share of rays that hit something, and its RGB is
+    // already premultiplied by it. The floor's BRDF weights it here.
+    return vec4(result.sample(coordinate).rgb.div(scale).mul(floorBRDF({ depthNode, normalNode, materialNode, camera }, coordinate)).mul(floor).mul(intensityNode), floor);
   });
 
   return {
