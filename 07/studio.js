@@ -9,6 +9,7 @@ import {
   vec2,
 } from "three/tsl";
 import { RectAreaLightTexturesLib } from "three/addons/lights/RectAreaLightTexturesLib.js";
+import { FillLight } from "./fill-light.js";
 
 export function createStudio(scene, renderer) {
   const aspect = uniform(1);
@@ -73,7 +74,7 @@ export function createStudio(scene, renderer) {
   const rim = new THREE.RectAreaLight("#c8dcff", 1.8, 2, 7);
   rim.position.set(4, 1, 2);
   rim.lookAt(0, 0, 0);
-  const fill = new THREE.HemisphereLight("#e3ebff", "#202638", 0.5);
+  const fill = new FillLight("#e3ebff", "#202638", 0.5);
   const shadow = new THREE.DirectionalLight("#f6f8ff", 2);
   shadow.position.set(-3, 6, 7);
   shadow.castShadow = true;

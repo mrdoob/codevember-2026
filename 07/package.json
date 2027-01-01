@@ -7,6 +7,6 @@
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "three": "0.187.0"
+    "three": "https://codeload.github.com/mrdoob/three.js/tar.gz/e50fc2592c50fb2cd366d130bca42161e3fa3d9b"
   }
 }
