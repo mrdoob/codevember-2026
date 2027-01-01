@@ -90,7 +90,7 @@ const api = window.reflectionReference = {
   async warmup(frames = 64) { for (let i = 0; i < frames; i++) { await tick(); render(); } },
   async counts() { return tracer.getSampleCountsAsync(); },
   async step(frames = 8) { for (let i = 0; i < frames; i++) { await tick(); render(); } return this.counts(); },
-  info: { width, height, ...study.info, pathTracer: '0.0.30', bvh: '0.10.0', three: '51054acfac921668a5224013627cecffdfc76ecd',
+  info: { width, height, ...study.info, pathTracer: '0.0.30', bvh: '0.10.0', three: 'e50fc2592c50fb2cd366d130bca42161e3fa3d9b',
     maxBounces: 2, multipleImportanceSampling: false, denoiser: false, glossyFilter: 0, radianceClamps: [0, 0] }
 };
 renderer.backend.device.addEventListener('uncapturederror', e => { console.error(e.error.message); api.error = e.error.message; });
