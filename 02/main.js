@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { uniform, pass, depth, screenUV, renderOutput, normalView, vec4, vec3, mrt, output, positionWorld, float, texture, normalMap, vec2, roughness, metalness, velocity, getViewPosition } from 'three/tsl';
+import { uniform, pass, depth, screenUV, renderOutput, normalView, vec4, vec3, mrt, output, positionWorld, float, texture, normalMap, vec2, roughness, metalness, velocity, getViewPosition, EnvironmentBRDF, Fn } from 'three/tsl';
 import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
@@ -117,12 +117,11 @@ try {
   // Default physical-material dielectric F0 = 0.04, mixed with base color by metalness.
   const floorF0 = vec3(0.04 * (1 - floorMaterial.metalness))
     .add(studioFloorColor(floorPosition).mul(floorMaterial.metalness));
-  // Sample the floor's microfacet lobe using the SAME roughness and perturbed
-  // normal as its lighting. F0/F90 include the material's dielectric response.
+  // Trace the radiance along the floor's microfacet lobe, using the SAME
+  // roughness and perturbed normal as its lighting.
   const reflections = ssr(beauty, sceneDepth, sceneNormal, {
-    stochastic: true, metalnessNode: float(floorMaterial.metalness), roughnessNode: sceneNormal.a,
-    specularNode: floorF0.mul(floorPixels), specularF90Node: floorPixels,
-    binaryRefine: true, camera
+    stochastic: true, binaryRefine: true, camera,
+    roughnessNode: Fn(() => { floorPixels.lessThan(0.5).discard(); return sceneNormal.a; })()
   });
   reflections.resolutionScale = 0.5;
   reflections.maxDistance.value = 12;
@@ -133,23 +132,25 @@ try {
   const contact = ao(sceneDepth, sceneNormal, camera);
   contact.resolutionScale = 0.5;
   contact.radius.value = 0.55; contact.thickness.value = 0.3;
-  const rawReflection = reflections.getTextureNode();
+  const rawReflection = reflections.getTextureNode(), hitDistance = reflections.getHitDistanceNode();
   // Temporal/spatial filters expect encoded normals; tracing uses signed normals.
   const temporalReflection = temporalReproject(rawReflection, sceneDepth, encodedNormal,
-    scenePass.getTextureNode('velocity'), camera, { mode: 'specular' });
+    scenePass.getTextureNode('velocity'), camera, { mode: 'specular', hitDistance });
   const reflected = recurrentDenoise(temporalReflection, camera, {
     depth: sceneDepth, normal: encodedNormal, metalRoughness: floorSurface,
-    raw: rawReflection, mode: 'specular'
+    raw: rawReflection, mode: 'specular', hitDistance
   });
   temporalReflection.setHistoryTexture(reflected);
   temporalReflection.maxFrames.value = 12;
   reflected.maxFrames.value = 12;
-  // Reflection RGB is already BRDF-weighted indirect specular light. Do not
-  // treat ray distance/history alpha as opacity or paint over diffuse lighting.
+  // Weight the filtered radiance by the floor's BRDF: F0 and F90 include its
+  // dielectric response. Do not treat history alpha as opacity.
+  const floorView = getViewPosition(screenUV, sceneDepth, uniform(camera.projectionMatrixInverse)).negate().normalize();
+  const floorBRDF = EnvironmentBRDF({ dotNV: sceneNormal.rgb.dot(floorView).clamp(), specularColor: floorF0, specularF90: float(1), roughness: sceneNormal.a });
   const floorLight = float(1).sub(float(1).sub(contact).mul(floorPixels).mul(contactStrength));
   const reflectionAmount = floorPixels.mul(reflectionStrength);
   const studio = beauty.rgb.mul(floorLight)
-    .add(reflected.rgb.mul(reflectionAmount));
+    .add(reflected.rgb.mul(floorBRDF).mul(reflectionAmount));
   const pipeline = new THREE.RenderPipeline(renderer); pipeline.outputColorTransform = false;
   pipeline.outputNode = fxaa(colorGrade(renderOutput(vec4(studio, 1)), uniforms));
 

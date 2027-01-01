@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { color, float, mix, positionWorld, uv } from 'three/tsl';
 import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
+import { FillLight } from './fill-light.js';
 
 // Broad neutral key and fill keep the glass readable; narrow colored panels
 // separate the edges. The same panel layout supplies the reflection environment.
@@ -50,7 +51,7 @@ export function createStudioLighting(renderer) {
         light.position.fromArray(panel.position); light.lookAt(...panel.target);
         rig.add(light);
       }
-      rig.add(new THREE.HemisphereLight('#d6e3ee', '#293344', 0.45));
+      rig.add(new FillLight('#d6e3ee', '#293344', 0.45));
       scene.add(rig); rigs.push(rig);
     },
     update(position) {

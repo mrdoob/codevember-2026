@@ -8,7 +8,7 @@ Solid glass primitives fall, fracture on impact, and scatter across a dark studi
 npm start
 ```
 
-Open http://localhost:8002 in a WebGPU-capable browser. Python 3 is required for the local server. There is no build step; the browser loads three.js **0.187.0** and **box3d.js 0.1.1** (single-threaded, inlined WebAssembly) from jsDelivr, so it requires internet access. Use `python3 scripts/serve.py --port 8003` for another port.
+Open http://localhost:8002 in a WebGPU-capable browser. Python 3 is required for the local server. There is no build step; the browser loads three.js [commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b) and **box3d.js 0.1.1** (single-threaded, inlined WebAssembly) from jsDelivr, so it requires internet access. Use `python3 scripts/serve.py --port 8003` for another port.
 
 ## Controls
 
