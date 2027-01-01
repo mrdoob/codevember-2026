@@ -4,7 +4,7 @@ A love letter to @nonotakstudio
 
 A complete neon tesseract floating in a dark industrial room. Its 16 vertices and 32 luminous edges rotate through four dimensions, casting colored light onto a smooth coated floor and structural columns beneath a flat industrial ceiling. Frosted fluorescent tubes carry blue, green, and purple hues, with independent randomized blinking that also switches their illumination. Exposed beams, wrapped ducts, suspended rails, cable trays, and service pipes take their proportions from the room reference. The rear is open. Drifting dust catches the colored light, while three moving proxy lights cast soft shadows through the ceiling services.
 
-Everything is procedural: tube geometry, metal fittings, the room, concrete grain, and lighting. Plain JavaScript and three.js **0.187.0**, with import maps and no build step. **WebGPU is required.** Modules load from jsDelivr.
+Everything is procedural: tube geometry, metal fittings, the room, concrete grain, and lighting. Plain JavaScript and three.js [commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b), with import maps and no build step. **WebGPU is required.** Modules load from jsDelivr.
 
 ## Run
 
