@@ -42,7 +42,7 @@ The chosen defaults use restrained corrosion (0.18), surface relief 0.65, fractu
 
 ## Implementation
 
-Three.js **WebGPURenderer and TSL** are pinned to commit `a70ee1ad92a681b7b8c42d23b6ede4febb28b25c` (`188dev`). **Box3D 0.1.1** supplies capsule contacts, fixed 120 Hz steps, four solver substeps and continuous collision detection. Links interlock through contact; rock mounts and permanent tethers use joints. Fracture cuts are predefined, and corrosion affects appearance independently of strength.
+Three.js **WebGPURenderer and TSL** are pinned to commit `e50fc2592c50fb2cd366d130bca42161e3fa3d9b` (`189dev`). **Box3D 0.1.1** supplies capsule contacts, fixed 120 Hz steps, four solver substeps and continuous collision detection. Links interlock through contact; rock mounts and permanent tethers use joints. Fracture cuts are predefined, and corrosion affects appearance independently of strength.
 
 | Modules                                                          | Responsibility                                                   |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------- |
