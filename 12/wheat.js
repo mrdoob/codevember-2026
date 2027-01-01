@@ -1,4 +1,4 @@
-import { BundleGroup, BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, Mesh, PlaneGeometry, MeshBasicNodeMaterial, MeshStandardNodeMaterial, HemisphereLight, AmbientLight, DirectionalLight, Object3D, Vector3 } from 'three/webgpu';
+import { BundleGroup, BufferGeometry, Float32BufferAttribute, InstancedBufferAttribute, InstancedMesh, Mesh, PlaneGeometry, MeshBasicNodeMaterial, MeshStandardNodeMaterial, DirectionalLight, Object3D, Vector3 } from 'three/webgpu';
 import { Fn, attribute, normalWorld, positionWorld, positionView, cameraPosition, vec3, mix } from 'three/tsl';
 import { randomGenerator } from './random.js';
 import { sunDirection } from './landscape.js';
@@ -7,6 +7,7 @@ import { inFarmClearing } from './farm-layout.js';
 import { terrainHeight, createFieldTerrain } from './field-terrain.js';
 import { createWheatWind, wheatGust } from './wheat-wind.js';
 import { CAMERA, GROUND_Y, GROUND_SIZE, WHEAT_INNER_RADIUS, WHEAT_OUTER_RADIUS, WHEAT_SCALE } from './scene-constants.js';
+import { FillLight } from './fill-light.js';
 
 // Keep thin leaves visible from either side with ordinary front-face draws.
 // Closed stems and grain heads already have outward-facing surfaces.
@@ -296,8 +297,8 @@ export function createWheat(scene, fibers) {
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, GROUND_Y, 0);
   scene.add(ground);
-  const sky = new HemisphereLight('#d5e0ec', '#75502a', .9);
-  const fill = new AmbientLight('#c6d2e1', .65);
+  const sky = new FillLight('#d5e0ec', '#75502a', .9);
+  const fill = new FillLight('#c6d2e1', '#c6d2e1', .65);
   const sun = new DirectionalLight('#ffdda5', 3.2);
   sun.position.copy(sunDirection).multiplyScalar(80);
   sun.target.position.set(0, 0, 0);
