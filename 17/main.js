@@ -45,7 +45,13 @@ export async function startExperiment(){
   scene.add(forest.group,sunlight.light);sunlight.setForest(forest,simulation);
   const post=createPostProcessing(renderer,scene,camera,sunlight,caustics,optics,current,displayOutput);
   const fish=createFish(simulation,camera,optics,post.water.column);scene.add(fish.mesh);
-  fish.mesh.traverse(object=>{if(object.isMesh){applyCausticLighting(object.material,caustics,undefined,optics.sunlightAt(positionWorld.y));object.receiveShadow=true;}});
+  const fishMaterials=new Set();
+  fish.mesh.traverse(object=>{
+    if(!object.isMesh)return;
+    const material=object.material.isNodeMaterialInstance?object.material.nodeMaterial:object.material;
+    if(!fishMaterials.has(material)){fishMaterials.add(material);applyCausticLighting(material,caustics,undefined,optics.sunlightAt(positionWorld.y));}
+    object.receiveShadow=true;
+  });
   const fill=new THREE.HemisphereLight('#93d0fa','#183b48',.45);scene.add(fill);
   // Fish, kelp and floor are lit by, and reflect, the water's radiance at the starting depth.
   const environment=createWaterEnvironment(post.water.column,optics.density);scene.environment=environment.texture;

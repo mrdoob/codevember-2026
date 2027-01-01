@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { Fn, If, Loop, attribute, diffuseColor, float, instanceIndex, mix, normalLocal, normalView, positionViewDirection, cameraWorldMatrix, positionWorld, positionLocal, storage, texture, uint, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, attribute, diffuseColor, float, instanceIndex, materialReference, mix, normalLocal, normalView, positionViewDirection, cameraWorldMatrix, positionWorld, positionLocal, storage, texture, uint, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { IOR, SKY_ZENITH, SURFACE } from './water-optics.js';
 import { randomSeed } from './random.js';
 import { flightPose } from './journey.js';
@@ -167,15 +167,17 @@ export function createFish(simulation,camera,optics,column){
   const tagOut=storage(tags,'uint'),tagIn=storage(tags,'uint').toReadOnly();
   let offset=0;
   for(const [index,{count:population,species}] of SCHOOLS.entries()){
+    const baseMaterial=new FishMaterial({side:THREE.DoubleSide,vertexColors:true,roughness:.46,metalness:.10});
+    const skin=skinFish(baseMaterial,drawList,materialReference('userData.drawBase','uint'),simulation,species);
+    // The membrane transmits diffuse background water radiance between
+    // the fin rays. The opaque rays and their roots transmit less.
+    baseMaterial.emissiveNode=waterLight(positionViewDirection.negate().transformDirection(cameraWorldMatrix),float(.35)).mul(skin.clarity.mul(.51));
     for(const [detail,near] of [true,false].entries()){
       const slot=2*index+detail,base=2*offset+detail*population;
       const geometry=createFishGeometry(species,near);
       commands.array[slot*5]=geometry.index.count;geometry.setIndirect(commands,slot*20);
-      const material=new FishMaterial({side:THREE.DoubleSide,vertexColors:true,roughness:.46,metalness:.10});
-      const skin=skinFish(material,drawList,base,simulation,species);
-      // The membrane transmits diffuse background water radiance between
-      // the fin rays. The opaque rays and their roots transmit less.
-      material.emissiveNode=waterLight(positionViewDirection.negate().transformDirection(cameraWorldMatrix),float(.35)).mul(skin.clarity.mul(.51));
+      const material=new THREE.NodeMaterialInstance(baseMaterial);
+      material.userData.drawBase=base;
       const batch=new THREE.InstancedMesh(geometry,material,population);
       batch.frustumCulled=false;batch.name={blacksmith:'Blacksmith',senorita:'Señorita',garibaldi:'Garibaldi'}[species]+(near?' / near':' / far');
       mesh.add(batch);offsets.push(base);
