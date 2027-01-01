@@ -41,10 +41,12 @@ export function createParticleCulling(positions, maxCount, focus, aperture, poin
     });
     workgroupBarrier();
     If(point,()=>{
-      const offset=bases.element(uint(0)).add(localPoint);
+      // An index of an assigned element counts as a write in three.js, which
+      // drops the assignment of localPoint. Leave the assign context to read it.
+      const offset=bases.element(uint(0)).add(localPoint).context({assign:false});
       pointIDs.element(offset).assign(id);pointLight.element(offset).assign(radiance);
     });
-    If(bokeh,()=>{bokehIDs.element(bases.element(uint(1)).add(localBokeh)).assign(id);});
+    If(bokeh,()=>{bokehIDs.element(bases.element(uint(1)).add(localBokeh).context({assign:false})).assign(id);});
   })().compute(262144,[128]);
   reset.name='Reset spore draw commands';cull.name='Compact visible spore draw streams';
   return {pointIDs,pointLight,bokehIDs,args,cull,
