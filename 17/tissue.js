@@ -1,5 +1,13 @@
 import * as THREE from 'three/webgpu';
-import { float, mix, normalView, normalViewGeometry, normalWorldGeometry, pmremTexture, positionViewDirection, specularColor, vec3 } from 'three/tsl';
+import { ambientOcclusion, diffuseContribution, float, mix, normalView, normalViewGeometry, normalWorldGeometry, pmremTexture, positionViewDirection, specularColor, vec3 } from 'three/tsl';
+
+// Three.js occludes the irradiance itself, so light added to the indirect
+// diffuse term needs its own occlusion. Same fit as its physical materials:
+// Jimenez et al. 2016, light surfaces bounce light back into their crevices.
+const multiBounceOcclusion=(visibility,albedo)=>{
+  const a=albedo.mul(2.0404).sub(.3324),b=albedo.mul(-4.7951).add(.6417),c=albedo.mul(2.7552).add(.6903);
+  return visibility.mul(a).add(b).mul(visibility).add(c).mul(visibility).max(visibility);
+};
 
 // A thin diffuse BTDF shares energy with the reflected diffuse lobe. It uses
 // the actual light radiance, without scene refraction or screen-space diffusion.
@@ -31,7 +39,8 @@ class TissueLightingModel extends THREE.PhysicalLightingModel {
     const m=this.material,thickness=m.ambientThicknessNode??m.tissueThicknessNode,fraction=m.ambientTransmissionNode??m.diffuseTransmissionNode;
     const transmitted=m.absorptionNode.mul(thickness).mul(-2).exp().mul(fraction);
     const behind=pmremTexture(environment.value,normalWorldGeometry.negate(),float(1)).mul(Math.PI);
-    builder.context.reflectedLight.indirectDiffuse.addAssign(behind.mul(transmitted).mul(specularColor.oneMinus()).mul(1/Math.PI));
+    builder.context.reflectedLight.indirectDiffuse.addAssign(behind.mul(transmitted).mul(specularColor.oneMinus()).mul(1/Math.PI)
+      .mul(multiBounceOcclusion(ambientOcclusion,diffuseContribution)));
   }
 }
 export class TissueMaterial extends THREE.MeshPhysicalNodeMaterial {
