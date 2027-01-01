@@ -1,9 +1,9 @@
 import { Break, Continue, Fn, If, Loop, abs, bool, cross, distance, div, dot, float, getScreenPosition, getViewPosition, int, luminance, max, min, mix, mul, nodeObject, normalize, orthographicDepthToViewZ, passTexture, perspectiveDepthToViewZ, reference, reflect, sub, texture, textureSize, trunc, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth, projectionDepth } from 'three/tsl';
 import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, Node, Vector2, Vector3 } from 'three/webgpu';
 import { bindHoustonStratifiedNoise } from './HoustonStratifiedNoise.js';
-import { ENV_RAY_LENGTH, getSpecularDominantFactor, ggxReflectionSample } from 'three/addons/tsl/utils/SpecularHelpers.js';
+import { ENV_RAY_LENGTH, getSpecularDominantFactor, ggxReflectionSample } from './SpecularHelpers.js';
 import { boxBlur } from 'three/addons/tsl/display/boxBlur.js';
-import ImportanceSampledEnvironment from 'three/addons/tsl/display/ImportanceSampledEnvironment.js';
+import ImportanceSampledEnvironment from './ImportanceSampledEnvironment.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
