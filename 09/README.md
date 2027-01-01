@@ -2,7 +2,7 @@
 
 A tensioned circular membrane, white sand, and flowing iridescent soap reveal the shapes of sound. A mechanical exciter drives the membrane; grains bounce, slide, roll, collide and gradually collect along quiet regions. A contact pickup turns the simulated surface velocity into sound. The dark charcoal plastic surface with softly rounded grain, brushed steel housing, worn coated floor and studio lighting remain procedural.
 
-Plain JavaScript, WGSL and three.js **0.187.0**, with no application build step or npm dependencies. **WebGPU is required.** Three.js modules load from jsDelivr. The browser runs the physics on the GPU; the JavaScript/WebAssembly implementation remains available for reference tests and offline checkpoint generation.
+Plain JavaScript, WGSL and three.js [commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b), with no application build step or npm dependencies. **WebGPU is required.** Three.js modules load from jsDelivr. The browser runs the physics on the GPU; the JavaScript/WebAssembly implementation remains available for reference tests and offline checkpoint generation.
 
 ## Run
 
