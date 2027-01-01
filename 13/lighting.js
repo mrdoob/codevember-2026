@@ -1,6 +1,7 @@
-import { Group, PointLight, HemisphereLight, DirectionalLight, Color, Mesh, BoxGeometry, MeshStandardNodeMaterial, MeshBasicNodeMaterial, DataTexture, DataUtils, RGBAFormat, HalfFloatType, LinearFilter, Vector3 } from 'three/webgpu';
+import { Group, PointLight, DirectionalLight, Color, Mesh, BoxGeometry, MeshStandardNodeMaterial, MeshBasicNodeMaterial, DataTexture, DataUtils, RGBAFormat, HalfFloatType, LinearFilter, Vector3 } from 'three/webgpu';
 import { WIDTH, DEPTH, world, grid, occupied } from './maze.js';
 import { randomSeed } from './random.js';
+import { FillLight } from './fill-light.js';
 
 export function createLighting(scene, maze, journey) {
   const group = new Group(); group.name = 'Blue maze floodlights';
@@ -31,7 +32,7 @@ export function createLighting(scene, maze, journey) {
   const approach = journey.track.segments.filter(segment => !segment.control && segment.start >= journey.opening - 1e-6).slice(0, 3);
   for (const segment of approach) placeLamp(segment.start + segment.length * .65, 3);
   for (let d = 10; d < journey.length; d += 12 + random() * 7) placeLamp(d);
-  const ambient = new HemisphereLight('#87a9e4', '#26344b', .22);
+  const ambient = new FillLight('#87a9e4', '#26344b', .22);
   const moon = new DirectionalLight('#9cb8eb', .12); moon.position.set(-20, 35, -15);
   scene.add(group, ambient, moon);
   // A baked, hedge-occluded irradiance field drives the depth-limited fog.

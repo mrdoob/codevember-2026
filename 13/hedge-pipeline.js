@@ -6,7 +6,7 @@ export class HedgeDrawingPipeline extends MeshletDrawingPipeline {
     if (entry.clusters.hasAttribute('snowSurface') && batch.added) {
       // Adjacent terrain tiles share exact boundary vertices. Independent
       // simplification opens cracks at those edges, so retain the ground mesh.
-      batch.lodCount = 1; culling.tableArray[batch.index * 12 + 10] = 1;
+      batch.lodCount = 1; culling.tableArray[batch.index * 16 + 10] = 1;
     }
     return batch;
   }
