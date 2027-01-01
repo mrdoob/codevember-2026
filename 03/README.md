@@ -10,7 +10,7 @@ Pastel wax sculptures melt beneath a descending sphere of fire. WebGPU compute h
 npm start
 ```
 
-Open http://localhost:8003 in a WebGPU-capable browser. Python 3 serves the files; no build step is needed. Browser modules load three.js **0.187.0** from jsDelivr, so internet access is required. Use `python3 scripts/serve.py --port 8004` to choose another port.
+Open http://localhost:8003 in a WebGPU-capable browser. Python 3 serves the files; no build step is needed. Browser modules load three.js [commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b) from jsDelivr, so internet access is required. Use `python3 scripts/serve.py --port 8004` to choose another port.
 
 ## Controls
 

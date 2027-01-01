@@ -3,6 +3,7 @@ import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTextu
 import { Fn, shadow, uniform } from 'three/tsl';
 import { WAX_LIGHTS } from './lighting-config.js';
 import { createPCSSFilter, SHADOW_MAP_SIZE } from './pcss-shadow.js';
+import { FillLight } from './fill-light.js';
 
 // Softboxes retain broad highlights; one bounded shadow map supplies direct
 // occlusion on the floor and the wax itself.
@@ -37,6 +38,6 @@ export function createStudioLighting(scene, softness = .12, ambientStrength = .5
     const visibility = keyShadow.toVar();
     return visibility.oneMinus().mul(pcss.contact).mul(shadowAOStrength).oneMinus();
   })();
-  scene.add(softbox, rim, new THREE.HemisphereLight('#fff6f4', '#786b86', .65));
+  scene.add(softbox, rim, new FillLight('#fff6f4', '#786b86', .65));
   return { key, back, keyShadow, shadowSoftness, shadowAO, shadowAOStrength };
 }
