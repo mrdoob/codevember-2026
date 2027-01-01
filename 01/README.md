@@ -4,7 +4,7 @@ An endless rainbow plastic sheet, simulated as cloth and rendered with three.js.
 
 Startup and **Reset simulation** begin with a straight hanging sheet whose lower edge just touches the floor. New material feeds in from above and starts folding on contact.
 
-Plain JavaScript and import maps. No build step or npm dependencies. Three.js, TSL, the addons and bundled lil-gui are pinned to [three.js dev commit `ff444bf`](https://github.com/mrdoob/three.js/commit/ff444bfabf7656fd279d354d2d3905ac52fc2449) (`188dev`). Modules load from jsDelivr, so an internet connection is required.
+Plain JavaScript and import maps. No build step or npm dependencies. Three.js, TSL, the addons and bundled lil-gui are pinned to [three.js dev commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b) (`189dev`). Modules load from jsDelivr, so an internet connection is required.
 
 ## Run locally
 
@@ -28,7 +28,7 @@ You can also run `npm start`, or serve the project with another static HTTP serv
 - `plastic.js` shades the rainbow shell and implements refraction through `backdropNode`. A peeled depth/color pass supplies the next visible surface. Roughness selects blurred mip levels.
 - `grading.js` applies display-space grading after temporal anti-aliasing (TRAA) and ACES filmic tone mapping.
 
-The pre-pass records depth, octahedral view normals and motion vectors, including the change in view-space depth. Following the [mirror SSR example](https://github.com/mrdoob/three.js/blob/ff444bfabf7656fd279d354d2d3905ac52fc2449/examples/webgpu_postprocessing_ssr_mirror.html), screen-space reflections trace the reprojected previous frame. The sheet and floor use their own roughness to blur reflections and fall back to the studio environment where rays miss. As in the [AO example](https://github.com/mrdoob/three.js/blob/ff444bfabf7656fd279d354d2d3905ac52fc2449/examples/webgpu_postprocessing_ao.html), GTAO affects indirect lighting and TRAA resolves its sampling noise.
+The pre-pass records depth, octahedral view normals and motion vectors, including the change in view-space depth. Following the [mirror SSR example](https://github.com/mrdoob/three.js/blob/e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/webgpu_postprocessing_ssr_mirror.html), screen-space reflections trace the reprojected previous frame. The sheet and floor use their own roughness to blur reflections and fall back to the studio environment where rays miss. As in the [AO example](https://github.com/mrdoob/three.js/blob/e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/webgpu_postprocessing_ao.html), GTAO affects indirect lighting and TRAA resolves its sampling noise.
 
 **Settings → Rendering** lets you toggle SSR and GTAO independently. GTAO runs at half resolution by default. The renderer caps device pixel ratio at 1. The Resolution setting multiplies that by 0.65, 1, or 1.5.
 
