@@ -4,6 +4,9 @@
 // tests/meshlets.test.mjs checks that both produce identical arrays.
 
 export const MESHLET_SIZE=64;
+// Floats per cluster. The last twelve, the error bounds of a cluster
+// hierarchy, stay zero: these are levels of detail of the whole geometry.
+const CHUNK_SIZE=20;
 const LOD_TARGETS=[
   {ratio:1.0,error:0.0,weights:[0.25,0.25,0.25,0.5,0.5],flags:[]},
   {ratio:0.55,error:0.004,weights:[0.2,0.2,0.2,0.35,0.35],flags:['RegularizeLight','Permissive','Prune']},
@@ -79,7 +82,7 @@ export function buildMeshletData({position,normal,uv=null,extras,index},Clusteri
     lods.push({meshlets,bounds,error,numChunks:meshlets.meshletCount,numTriangles:meshlets.meshletCount*MESHLET_SIZE});
     totalChunks+=meshlets.meshletCount;
   }
-  const indexArray=new Uint32Array(totalChunks*MESHLET_SIZE*3),chunkArray=new Float32Array(totalChunks*8);
+  const indexArray=new Uint32Array(totalChunks*MESHLET_SIZE*3),chunkArray=new Float32Array(totalChunks*CHUNK_SIZE);
   let chunkOffset=0,triangleOffset=0;
   for(const lod of lods){
     lod.chunkStart=chunkOffset;lod.triangleStart=triangleOffset;
@@ -91,7 +94,7 @@ export function buildMeshletData({position,normal,uv=null,extras,index},Clusteri
         for(let k=0;k<3;k++)indexArray[triangle*3+k]=t<meshletTriangles?meshlet.vertices[meshlet.triangles[t*3+k]]:meshlet.vertices[0];
       }
       const b=lod.bounds[m];
-      chunkArray.set([b.centerX,b.centerY,b.centerZ,b.radius,b.coneAxisX,b.coneAxisY,b.coneAxisZ,b.coneCutoff],chunkOffset*8);
+      chunkArray.set([b.centerX,b.centerY,b.centerZ,b.radius,b.coneAxisX,b.coneAxisY,b.coneAxisZ,b.coneCutoff],chunkOffset*CHUNK_SIZE);
       chunkOffset++;
     }
     triangleOffset+=lod.numTriangles;

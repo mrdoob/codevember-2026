@@ -1,6 +1,7 @@
 import { StorageBufferAttribute, Vector4 } from 'three/webgpu';
 import { storage, uniform, uniformArray, vec2 } from 'three/tsl';
 import { MeshletDrawingPipeline } from 'three/addons/pipelines/MeshletDrawingPipeline.js';
+import { CHUNK_STRIDE } from 'three/addons/utils/MeshletGeometryUtils.js';
 import { MAX_LODS } from './meshlet-build.js';
 
 const swizzle=(node,itemSize)=>itemSize===1?node.x:itemSize===2?node.xy:itemSize===3?node.xyz:node;
@@ -45,14 +46,15 @@ export function wrapMeshletData(geometry,data){
     hasAttribute:name=>attributes.has(name),
     attribute:(name,vertex)=>swizzle(element(vertex,attributes.get(name).offset),attributes.get(name).itemSize),
     indexBuffer:storage(new StorageBufferAttribute(data.indexArray,1),'uint').toReadOnly(),
-    chunkBounds:chunk=>chunkBuffer.element(chunk.mul(2)),
-    chunkCone:chunk=>chunkBuffer.element(chunk.mul(2).add(1)),
+    chunkBounds:chunk=>chunkBuffer.element(chunk.mul(CHUNK_STRIDE)),
+    chunkCone:chunk=>chunkBuffer.element(chunk.mul(CHUNK_STRIDE).add(1)),
     chunkArray:data.chunkArray,
     chunkCount:data.chunkCount,
     lodOffsets:uniformArray(lodOffsets,'vec4'),
     lodOffsetValues:lodOffsets,
     lodTriangleEnds:data.lods.map(lod=>lod.triangleStart+lod.numTriangles),
     lodCount:data.lods.length,
+    hierarchy:false,
     maxChunks:data.maxChunks,
     instancedAttributes,
     vertexArray:data.vertexArray,

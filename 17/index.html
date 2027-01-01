@@ -16,25 +16,26 @@
 <meta name="twitter:title" content="Codevember 2026 / 17 / Kelp"><meta name="twitter:image" content="https://mrdoob.github.io/codevember-2026/17/preview.webp">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="style.css">
   <script type="importmap">{"imports":{
-    "three":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/build/three.webgpu.js",
-    "three/webgpu":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/build/three.webgpu.js",
-    "three/tsl":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/build/three.tsl.js",
-    "three/addons/":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/"
+    "three":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/build/three.webgpu.js",
+    "three/webgpu":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/build/three.webgpu.js",
+    "three/tsl":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/build/three.tsl.js",
+    "three/addons/":"https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/"
   }}</script>
   <!-- Fetch the CDN modules in parallel rather than as a five-level import chain. Keep in step with the import map. -->
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/build/three.webgpu.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/build/three.tsl.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/build/three.core.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/pipelines/MeshletDrawingPipeline.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/utils/MeshletGeometryUtils.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/libs/meshopt_clusterizer.module.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/libs/meshopt_simplifier.module.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/lights/SunLight.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/lights/SunLightShadow.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/lights/SunLightNode.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/lights/SunShadowNode.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/tsl/display/FXAANode.js">
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@716d5907b764e9244f07438b95fb5855673d5bbf/examples/jsm/libs/lil-gui.module.min.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/build/three.webgpu.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/build/three.tsl.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/build/three.core.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/build/three.nodes.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/pipelines/MeshletDrawingPipeline.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/utils/MeshletGeometryUtils.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/libs/meshopt_clusterizer.module.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/libs/meshopt_simplifier.module.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/lights/SunLight.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/lights/SunLightShadow.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/lights/SunLightNode.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/lights/SunShadowNode.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/tsl/display/FXAANode.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/gh/mrdoob/three.js@e50fc2592c50fb2cd366d130bca42161e3fa3d9b/examples/jsm/libs/lil-gui.module.min.js">
 </head><body>
 <main><canvas tabindex="0" aria-label="A giant kelp forest. Drag to look around, scroll to change depth, W A S D or arrow keys to swim, Q and E to sink and rise, Shift to swim faster. Space pauses, R returns to the flight, H hides controls."></canvas></main>
 <header><a href="../">CODEVEMBER 2026</a> / 17 / KELP</header>
