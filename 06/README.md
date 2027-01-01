@@ -6,7 +6,7 @@ An animated bronze orrery on a travertine pedestal, surrounded by a warm plaster
 
 All geometry, materials, foliage, and environment lighting are procedural. There are no imported models, image textures, or HDR files. The rendering combines physical transmission, screen-space global illumination (SSGI), screen-space reflections (SSR), temporal denoising, and subtle background depth of field.
 
-Plain JavaScript with an import map and no build step. **WebGPU is required.** The engine and addons load from three.js dev commit **`a70ee1ad92a681b7b8c42d23b6ede4febb28b25c`**, pinned through jsDelivr. Internet access is needed for those imports.
+Plain JavaScript with an import map and no build step. **WebGPU is required.** The engine and addons load from three.js dev commit **`e50fc2592c50fb2cd366d130bca42161e3fa3d9b`**, pinned through jsDelivr. Internet access is needed for those imports.
 
 ## Run
 
@@ -61,7 +61,7 @@ npm ci
 npm test
 ```
 
-Tests cover coupled winding, eased pointer tracking, release settling, reversal and cancellation, angular wraparound, pause/drag state, refresh-rate independence, Day/Night transitions, and swept-volume clearances measured from the generated geometry. CPU geometry tests use three.js 0.187.0; browser checks use the pinned dev build.
+Tests cover coupled winding, eased pointer tracking, release settling, reversal and cancellation, angular wraparound, pause/drag state, refresh-rate independence, Day/Night transitions, and swept-volume clearances measured from the generated geometry. CPU geometry tests and browser checks use the same pinned dev build.
 
 `window.orrery` exposes the scene, renderer, camera, controls, settings, clock, model, glass, studio, post-processing, and GUI, along with `pause()`, `reset()`, `resetView()`, `setView('Desk')`, `advance(dt)`, `render()`, and `inspect()`.
 
@@ -119,8 +119,8 @@ and provides `cancel()`. Capture restores the tab's previous state afterward.
 
 ## Sources
 
-- [three.js dev commit `a70ee1a`](https://github.com/mrdoob/three.js/commit/a70ee1ad92a681b7b8c42d23b6ede4febb28b25c), including the upstream denoiser and SSGI fixes.
+- [three.js dev commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b), including the upstream denoiser and SSGI fixes.
 - `vendor/HoustonStratifiedNoise.js`: unchanged from [bhouston/three.js PR #121](https://github.com/bhouston/three.js/pull/121), commit `eb7187278b74e41c7b0ea420ef78d781ee891366`. See [Houston Stratified Noise](https://ben3d.ca/blog/houston-stratified-noise) for the sampling rationale. SSR uses it; SSGI retains its original sequence.
-- `vendor/SSRNode.js`: three.js 0.187.0 SSR with the two analytic-noise calls replaced by Houston Stratified Noise and imports redirected to the pinned addons. Ray marching and BRDF code are unchanged.
+- `vendor/SSRNode.js`: three.js 0.187.0 SSR with the two analytic-noise calls replaced by Houston Stratified Noise and imports redirected to the pinned addons. `SpecularHelpers.js` and `ImportanceSampledEnvironment.js` are the versions it was written for, from commit `a70ee1a`. Ray marching and BRDF code are unchanged.
 
 Vendored modules retain the three.js MIT license and source notices in `vendor/`.

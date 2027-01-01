@@ -8,6 +8,7 @@ import { createInterior, WINDOW_LAYOUT, WINDOW_OPENING } from "./room.js";
 import { createCaustics } from "./caustics.js";
 import { addMesh } from "./geometry.js";
 import { SphereAreaLight } from "./sphere-area-light.js";
+import { FillLight } from "./fill-light.js";
 
 export function createStudio(scene, renderer, model) {
   const ltc = RectAreaLightTexturesLib.init();
@@ -124,7 +125,7 @@ export function createStudio(scene, renderer, model) {
   const softness = uniform(1.5);
   key.shadow.filterNode = createPCSSFilter(softness).filter;
   room.add(key, key.target);
-  const fill = new THREE.HemisphereLight("#f5e5d5", "#a88166", 0.18);
+  const fill = new FillLight("#f5e5d5", "#a88166", 0.18);
   scene.add(fill);
   const windowLight = new THREE.RectAreaLight(
     "#fff0df",
