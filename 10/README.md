@@ -4,7 +4,7 @@ A sunken observatory of light. A floating glass sphere refracts rainbow caustics
 
 [Open the experiment](https://mrdoob.github.io/codevember-2026/10/)
 
-Plain JavaScript with **Three.js WebGPURenderer and TSL**. Core and addons load from jsDelivr at commit [`a70ee1ad92a681b7b8c42d23b6ede4febb28b25c`](https://github.com/mrdoob/three.js/commit/a70ee1ad92a681b7b8c42d23b6ede4febb28b25c) (`188dev`), which includes the SVGF denoiser. WebGPU is required. There are no npm runtime dependencies or application build steps.
+Plain JavaScript with **Three.js WebGPURenderer and TSL**. Core and addons load from jsDelivr at commit [`e50fc2592c50fb2cd366d130bca42161e3fa3d9b`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b) (`189dev`), which includes the SVGF denoiser. WebGPU is required. There are no npm runtime dependencies or application build steps.
 
 ## Run
 
