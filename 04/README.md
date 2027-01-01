@@ -4,7 +4,7 @@
 
 Five evenly spaced feeders orbit a shared circle, dropping yarn onto an empty floor and gradually building a tangled nest. Startup and Reset begin with short hanging lengths; each GPU strand grows to about 48.5 units before its oldest end is removed. Pick up a thread and pull: the loops lift, tighten, and settle. Static friction and sleeping contacts hold resting yarn against the floor and neighboring strands; a strong pull can still make it slide. Three twisted plies, bump-mapped wool fibers, directional highlights, and wool sheen give each strand its texture. Old yarn ends with a flat cut that retreats smoothly at full thickness.
 
-Plain JavaScript and three.js **0.187.0**, with the same minimal title and Settings panel as days 01–03. No build step. Browser modules load from jsDelivr, so an internet connection is required.
+Plain JavaScript and three.js [commit `e50fc25`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b), with the same minimal title and Settings panel as days 01–03. No build step. Browser modules load from jsDelivr, so an internet connection is required.
 
 ## Run
 
