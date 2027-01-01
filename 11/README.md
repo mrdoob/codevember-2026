@@ -2,7 +2,7 @@
 
 A large, corroded naval mine rises slowly from below, uncoiling a single heavy tether until the chain catches and stops it. The tether catches it lower in the frame, leaving space above its horns. Drag the shell sideways to swing it, or upward to break the iron. The camera slowly orbits as the mine floats out above, the detached chain falls, and another mine rises from below. Fine bubbles escape from the shell, while flexible algae trails behind its motion.
 
-Plain JavaScript with **WebGPURenderer and TSL**, pinned to Three.js dev commit [`a70ee1ad92a681b7b8c42d23b6ede4febb28b25c`](https://github.com/mrdoob/three.js/commit/a70ee1ad92a681b7b8c42d23b6ede4febb28b25c) (`188dev`). **Box3D 0.1.1** handles rigid-body collisions in WebAssembly. WebGPU is required; there is no WebGL fallback. Geometry, corrosion, lighting and particles are procedural. Runtime modules load from jsDelivr.
+Plain JavaScript with **WebGPURenderer and TSL**, pinned to Three.js dev commit [`e50fc2592c50fb2cd366d130bca42161e3fa3d9b`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b) (`189dev`). **Box3D 0.1.1** handles rigid-body collisions in WebAssembly. WebGPU is required; there is no WebGL fallback. Geometry, corrosion, lighting and particles are procedural. Runtime modules load from jsDelivr.
 
 ## Run
 
