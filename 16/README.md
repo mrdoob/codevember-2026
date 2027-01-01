@@ -8,7 +8,7 @@ A dark grove of 25 mushrooms above a luminous green mossy floor. Warm and cool b
 npm start
 ```
 
-Open **http://localhost:8016/** in a WebGPU-capable browser. The import map loads the WebGPU build, TSL and addons from [Three.js commit `4f5d6bc0c7ec777e06703b56c7b7089e99be11d5`](https://github.com/mrdoob/three.js/commit/4f5d6bc0c7ec777e06703b56c7b7089e99be11d5) via jsDelivr's GitHub CDN. No build step is needed. The upstream meshlet pipeline includes the merged surface-distance LOD fix; the local backport has been removed. `npm install` installs the same commit locally for tests and source inspection.
+Open **http://localhost:8016/** in a WebGPU-capable browser. The import map loads the WebGPU build, TSL and addons from [Three.js commit `e50fc2592c50fb2cd366d130bca42161e3fa3d9b`](https://github.com/mrdoob/three.js/commit/e50fc2592c50fb2cd366d130bca42161e3fa3d9b) via jsDelivr's GitHub CDN. No build step is needed. The upstream meshlet pipeline includes the merged surface-distance LOD fix; the local backport has been removed. `npm install` installs the same commit locally for tests and source inspection.
 
 To browse the whole Codevember gallery, serve the parent directory as described in its README.
 

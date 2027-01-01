@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, color, diffuseColor, float, mix, mrt, normalWorld, positionWorld, property, uniform, vec3, vec4, vertexStage } from 'three/tsl';
+import { SoftEnvironmentNode } from './soft-environment.js';
 
 const tissueDiffuse = property('vec3', 'tissueDiffuse');
 
@@ -9,15 +10,6 @@ class TissueLightingModel extends THREE.PhysicalLightingModel {
   constructor(material) {
     super(material.useClearcoat, material.useSheen, false,
       material.useAnisotropy, material.useTransmission, material.useDispersion);
-  }
-  indirectSpecular(builder) {
-    // The studio environment supplies broad reflections; local lights provide
-    // the diffuse illumination. Keep that fill separate so colored
-    // reflections do not wash the transmitted flesh into flat white.
-    const irradiance=builder.context.iblIrradiance;
-    builder.context.iblIrradiance=irradiance.mul(.35);
-    super.indirectSpecular(builder);
-    builder.context.iblIrradiance=irradiance;
   }
   finish(builder) {
     const transport = builder.material.volumeTransportNode.toVar('tissueTransmission');
@@ -36,6 +28,13 @@ export class TissueMaterial extends THREE.MeshPhysicalNodeMaterial {
     this.fog = false;
   }
   setupLightingModel() { return new TissueLightingModel(this); }
+  // The studio environment supplies broad reflections; local lights provide
+  // the diffuse illumination. Keep that fill separate so colored
+  // reflections do not wash the transmitted flesh into flat white.
+  setupEnvironment(builder) {
+    const environment = super.setupEnvironment(builder);
+    return environment && new SoftEnvironmentNode(environment.envNode, .35);
+  }
   setupLightMap(){return new THREE.IrradianceNode(this.groveIrradianceNode);}
 }
 
