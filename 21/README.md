@@ -6,7 +6,7 @@ A hex bolt and a nut, M16, floating at a tilt in a photographic studio, the view
 npm start
 ```
 
-Open <http://localhost:8021/> in a WebGPU browser. There is no build step. The page loads Three.js revision `8407ba1` from jsDelivr. `npm test` runs the Node checks of the thread (Day 16's install, through the `node_modules` symlink).
+Open <http://localhost:8021/> in a WebGPU browser. There is no build step. The page loads Three.js revision `e50fc25` from jsDelivr. `npm test` runs the Node checks of the thread (Day 16's install, through the `node_modules` symlink).
 
 ## Controls
 
